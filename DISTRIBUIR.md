@@ -1,4 +1,4 @@
-# Como distribuir o Zamypedia para o grupo
+# Como distribuir o Zamiopédia para o grupo
 
 Guia para gerar o app instalável (APK) e mandar para as outras pessoas sem que elas percam os dados nas próximas versões.
 
@@ -13,6 +13,8 @@ O Android só aceita instalar uma versão nova **por cima** da antiga, mantendo 
 Se a chave se perder, ninguém consegue atualizar: a pessoa teria que desinstalar, e **desinstalar apaga o jardim**.
 
 > Enquanto a sincronização com o Supabase não existir, os dados ficam só no celular. Trocar de aparelho, perder o celular ou desinstalar o app também apaga o jardim.
+
+> O app mudou de nome na versão 0.3.0, mas a chave e o alias continuam `zamypedia`. Não crie uma chave nova: com outra chave, a atualização não instala por cima.
 
 ## 1. Criar a chave (uma única vez, só uma pessoa da equipe)
 
@@ -35,7 +37,7 @@ Se a chave se perder, ninguém consegue atualizar: a pessoa teria que desinstala
 3. Escolha o `zamypedia.jks`, digite as senhas e o alias `zamypedia`. Clique em **Next**.
 4. Escolha **release** e clique em **Create**.
 5. Quando terminar, clique em **locate** no aviso do canto da tela. O arquivo é `app\release\app-release.apk`.
-6. Renomeie o arquivo para algo como `zamypedia-0.2.0.apk` (o número está em `versionName`, no `app/build.gradle.kts`).
+6. Renomeie o arquivo para algo como `zamiopedia-0.3.0.apk` (o número está em `versionName`, no `app/build.gradle.kts`).
 
 ## 3. Mandar e instalar
 

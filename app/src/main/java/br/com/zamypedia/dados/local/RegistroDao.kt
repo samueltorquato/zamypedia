@@ -24,6 +24,10 @@ interface RegistroDao {
     )
     suspend fun listarDoDono(donoId: String): List<Registro>
 
+    /** Todos os registros de uma planta, inclusive os apagados. Usado para apagar as fotos ao excluir a planta. */
+    @Query("SELECT * FROM registro WHERE planta_id = :plantaId")
+    suspend fun listarDaPlanta(plantaId: String): List<Registro>
+
     @Query("SELECT * FROM registro WHERE id = :id")
     suspend fun buscarPorId(id: String): Registro?
 

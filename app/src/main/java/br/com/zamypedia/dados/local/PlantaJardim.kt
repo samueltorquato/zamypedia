@@ -10,6 +10,9 @@ import androidx.room.PrimaryKey
  *
  * As colunas alterado_em, apagado e pendente_envio ainda não são usadas pela nuvem,
  * mas já existem para que a sincronização futura não exija mudar o banco.
+ *
+ * Campos de várias escolhas (solo, cobertura) guardam as opções juntas num texto,
+ * no formato de Opcoes.juntar, por exemplo "Areia | Perlita".
  */
 @Entity(tableName = "planta_jardim")
 data class PlantaJardim(
@@ -28,27 +31,42 @@ data class PlantaJardim(
     @ColumnInfo(name = "apagado") val apagado: Boolean = false,
     @ColumnInfo(name = "pendente_envio") val pendenteEnvio: Boolean = true,
 
-    // ----- Bloco 01: informações da planta (versão 2 do banco). Todos opcionais. -----
-    @ColumnInfo(name = "taxonomia") val taxonomia: String? = null,
-    @ColumnInfo(name = "luz") val luz: String? = null,
-    @ColumnInfo(name = "agua") val agua: String? = null,
-    @ColumnInfo(name = "solo") val solo: String? = null,
-    @ColumnInfo(name = "nutrientes") val nutrientes: String? = null,
-    @ColumnInfo(name = "sinais_folhas") val sinaisFolhas: String? = null,
-    @ColumnInfo(name = "sinais_pragas") val sinaisPragas: String? = null,
+    // ----- Aba Informações: hierarquia taxonômica (versão 3 do banco). Todos opcionais. -----
+    @ColumnInfo(name = "reino") val reino: String? = null,
+    @ColumnInfo(name = "filo") val filo: String? = null,
+    @ColumnInfo(name = "classe") val classe: String? = null,
+    @ColumnInfo(name = "ordem") val ordem: String? = null,
+    @ColumnInfo(name = "familia") val familia: String? = null,
+    @ColumnInfo(name = "subfamilia") val subfamilia: String? = null,
+    @ColumnInfo(name = "genero") val genero: String? = null,
+    @ColumnInfo(name = "especie") val especie: String? = null,
 
-    // ----- Bloco 02: desde quando está em casa (mês e dia podem ficar vazios) e floração -----
+    // ----- Aba Informações: escolhas das listas de Opcoes -----
+    @ColumnInfo(name = "luz") val luz: String? = null,             // uma opção de Opcoes.LUZ
+    @ColumnInfo(name = "tipo_vaso") val tipoVaso: String? = null,  // uma opção de Opcoes.VASOS
+    @ColumnInfo(name = "drenagem") val drenagem: String? = null,   // uma opção de Opcoes.DRENAGEM
+    @ColumnInfo(name = "solo") val solo: String? = null,           // várias de Opcoes.SOLO
+    @ColumnInfo(name = "cobertura") val cobertura: String? = null, // várias de Opcoes.COBERTURA
+    // Texto livre. Recebeu, na migração para a versão 3, o que estava escrito nas caixas de texto antigas.
+    @ColumnInfo(name = "anotacoes") val anotacoes: String? = null,
+
+    // ----- Aba História: desde quando está em casa e quando morreu (mês e dia podem ficar vazios) -----
     @ColumnInfo(name = "desde_ano") val desdeAno: Int? = null,
     @ColumnInfo(name = "desde_mes") val desdeMes: Int? = null,
     @ColumnInfo(name = "desde_dia") val desdeDia: Int? = null,
-    // ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao)
+    @ColumnInfo(name = "morte_ano") val morteAno: Int? = null,
+    @ColumnInfo(name = "morte_mes") val morteMes: Int? = null,
+    @ColumnInfo(name = "morte_dia") val morteDia: Int? = null,
+    @ColumnInfo(name = "motivo_morte") val motivoMorte: String? = null,
+
+    // ----- Aba Cuidados: situação de floração. ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
     @ColumnInfo(name = "floracao") val floracao: String? = null,
 ) {
     val vinculoEnum: Vinculo get() = Vinculo.deTexto(vinculo)
     val floracaoEnum: Floracao? get() = Floracao.entries.firstOrNull { it.name == floracao }
 }
 
-/** Situação de floração do Bloco 02. */
+/** Situação de floração, mostrada na aba Cuidados. */
 enum class Floracao(val rotulo: String) {
     ESTA_FLORIDA("Está florida"),
     JA_FLORESCEU("Já floresceu"),

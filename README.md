@@ -1,4 +1,6 @@
-# Zamypedia
+# Zamiopédia
+
+> Antes chamado Zamypedia. O nome mudou na terceira entrega, mas o pacote do app (`br.com.zamypedia`), o repositório e o banco do celular continuam com o nome antigo, para que a versão nova instale por cima da antiga sem perder o jardim.
 
 App Android de cultivo de plantas domésticas, para uso pessoal e de pequenos grupos, sem fins comerciais.
 
@@ -20,6 +22,17 @@ App Android de cultivo de plantas domésticas, para uso pessoal e de pequenos gr
 - Configurações (engrenagem no Perfil): ligar ou desligar cada tipo de lembrete, mudar o horário do aviso e sair da conta.
 - O banco do celular passa para a versão 2. As plantas da primeira entrega são mantidas.
 - Testes do cálculo dos lembretes em `app/src/test`. No Android Studio, clique com o botão direito em `CalculoLembretesTest` e escolha **Run**.
+
+## O que chega na terceira entrega (feedback da usuária de teste)
+
+- **Nome e ícone:** o app passa a se chamar Zamiopédia, com ícone de zamioculca desenhado a partir da foto enviada pela usuária. O desenho é gerado por `ferramentas/gerar_icone.py`.
+- **Meu Jardim** lembra a última ordenação escolhida.
+- **Aba Informações:** hierarquia taxonômica em campos separados (Reino, Divisão/Filo, Classe, Ordem, Família, Subfamília, Gênero, Espécie) e listas de opções no lugar das caixas de texto: Luz (uma), Tipo de vaso (uma), Solo (várias), Camada de drenagem (uma) e Camada de cobertura (várias), em ordem alfabética. Um campo de Anotações livre guarda o que estava escrito nas caixas antigas.
+- **Aba História:** desde quando está em casa, data da morte (com só o ano obrigatório) e possíveis motivos. Ao informar a morte, uma planta "Tenho" passa para "Já tive".
+- **Aba Cuidados:** a floração veio da História para cá. Todo registro aceita foto opcional. Reguei pede o tipo de rega, Adubei os nutrientes (mais "Outros"), Troquei de vaso o tipo do vaso novo (e atualiza a aba Informações). Novos registros: Identifiquei uma doença (sintomas), Identifiquei uma praga e Como tratei (título e descrição, com as doenças e pragas da planta como sugestão de título).
+- **Perfil:** foto, nome, @, minibio de até 150 caracteres e o plantômetro (quantas plantas tem, já teve e quer ter). Em Configurações, a opção **Alterar perfil**. Nome, minibio e foto ficam só no celular por enquanto.
+- O banco do celular passa para a versão 3. As plantas e registros da segunda entrega são mantidos.
+- Listas de opções ficam em `app/src/main/java/br/com/zamypedia/dados/Opcoes.kt`, com testes em `OpcoesTest`.
 
 ## Como rodar pela primeira vez
 
@@ -46,12 +59,14 @@ O passo a passo para gerar o APK assinado e instalar nos celulares está em [DIS
 
 | Pasta | O que tem |
 | --- | --- |
-| `app/src/main/java/br/com/zamypedia/ui/` | Telas (conta, jardim, navegação, tema) |
+| `app/src/main/java/br/com/zamypedia/ui/` | Telas (conta, jardim, perfil, configurações, navegação, tema) |
+| `app/src/main/java/br/com/zamypedia/dados/Opcoes.kt` | Listas de opções (luz, solo, sintomas, pragas...) |
 | `app/src/main/java/br/com/zamypedia/dados/local/` | Banco do celular (Room) e sessão |
 | `app/src/main/java/br/com/zamypedia/dados/nuvem/` | Conexão com o Supabase |
 | `app/src/main/java/br/com/zamypedia/lembretes/` | Cálculo dos lembretes e aviso diário |
 | `app/src/main/java/br/com/zamypedia/util/Fotos.kt` | Compressão das fotos |
 | `supabase/` | Scripts SQL para colar no painel do Supabase |
+| `ferramentas/` | Script que gera o ícone do app |
 
 ## Segurança e privacidade
 

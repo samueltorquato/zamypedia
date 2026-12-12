@@ -44,10 +44,15 @@ import br.com.zamypedia.dados.local.TipoRegistro
 import br.com.zamypedia.lembretes.AvisoDiarioWorker
 import br.com.zamypedia.lembretes.PreferenciasLembretes
 
-/** Configurações: quais lembretes avisar, horário do aviso diário e sair da conta. */
+/** Configurações: quais lembretes avisar, horário do aviso diário, alterar perfil e sair da conta. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaConfiguracoes(prefs: PreferenciasLembretes, aoVoltar: () -> Unit, aoSair: () -> Unit) {
+fun TelaConfiguracoes(
+    prefs: PreferenciasLembretes,
+    aoVoltar: () -> Unit,
+    aoAlterarPerfil: () -> Unit,
+    aoSair: () -> Unit,
+) {
     val contexto = LocalContext.current
     var hora by remember { mutableStateOf(prefs.hora) }
     var menuHora by remember { mutableStateOf(false) }
@@ -84,7 +89,7 @@ fun TelaConfiguracoes(prefs: PreferenciasLembretes, aoVoltar: () -> Unit, aoSair
 
             if (!notificacoesPermitidas) {
                 Spacer(Modifier.height(8.dp))
-                Text("⚠️ As notificações do Zamypedia estão desligadas no celular.", color = MaterialTheme.colorScheme.error)
+                Text("⚠️ As notificações do Zamiopédia estão desligadas no celular.", color = MaterialTheme.colorScheme.error)
                 OutlinedButton(onClick = { abrirConfiguracoesDeNotificacao(contexto) }) { Text("Ligar notificações") }
             }
 
@@ -129,6 +134,8 @@ fun TelaConfiguracoes(prefs: PreferenciasLembretes, aoVoltar: () -> Unit, aoSair
             Spacer(Modifier.height(16.dp))
             Text("Conta", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = aoAlterarPerfil) { Text("Alterar perfil") }
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = aoSair) { Text("Sair da conta") }
         }
     }
@@ -142,7 +149,7 @@ private fun notificacoesPermitidas(contexto: Context): Boolean {
     return NotificationManagerCompat.from(contexto).areNotificationsEnabled()
 }
 
-/** Abre a página de notificações do Zamypedia nas configurações do Android. */
+/** Abre a página de notificações do Zamiopédia nas configurações do Android. */
 private fun abrirConfiguracoesDeNotificacao(contexto: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)

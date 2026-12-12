@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** Aplica a paleta do Zamypedia aos componentes do Material 3 (botões, campos, barras). */
+/** Aplica a paleta do Zamiopédia aos componentes do Material 3 (botões, campos, barras). */
 private val esquemaClaro = lightColorScheme(
     primary = VerdeOliva,
     onPrimary = Color.White,
