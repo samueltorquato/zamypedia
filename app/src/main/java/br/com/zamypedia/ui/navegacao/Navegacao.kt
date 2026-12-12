@@ -5,22 +5,18 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,6 +41,9 @@ import br.com.zamypedia.ui.jardim.JardimViewModel
 import br.com.zamypedia.ui.jardim.TelaAdicionarPlanta
 import br.com.zamypedia.ui.jardim.TelaMeuJardim
 import br.com.zamypedia.ui.jardim.TelaPlanta
+import br.com.zamypedia.ui.perfil.AlterarPerfilViewModel
+import br.com.zamypedia.ui.perfil.TelaAlterarPerfil
+import br.com.zamypedia.ui.perfil.TelaPerfil
 import kotlinx.coroutines.launch
 
 /** Nomes das telas (rotas). */
@@ -59,6 +58,7 @@ private object Rotas {
     const val EDITAR = "editar/{id}"
     const val PLANTA = "planta/{id}"
     const val CONFIGURACOES = "configuracoes"
+    const val ALTERAR_PERFIL = "alterar_perfil"
 }
 
 /** As quatro abas da barra inferior, com os emojis pedidos no documento de requisitos. */
@@ -105,7 +105,7 @@ fun Navegacao(app: ZamypediaApp) {
 
             composable(Rotas.JARDIM) {
                 val donoId = app.sessao.usuarioId ?: return@composable
-                val vm: JardimViewModel = viewModel(factory = viewModelFactory { initializer { JardimViewModel(app.jardim, donoId) } })
+                val vm: JardimViewModel = viewModel(factory = viewModelFactory { initializer { JardimViewModel(app.jardim, donoId, app.preferenciasJardim) } })
                 PedirPermissaoDeAvisoUmaVez(app)
                 TelaMeuJardim(
                     vm,
@@ -138,26 +138,31 @@ fun Navegacao(app: ZamypediaApp) {
                 )
                 TelaPlanta(
                     vm,
-                    app.jardim,
-                    id,
                     aoVoltar = { nav.popBackStack() },
                     aoEditar = { nav.navigate("editar/$it") },
                 )
             }
 
             composable(Rotas.PERFIL) {
-                Box(Modifier.fillMaxSize()) {
-                    TelaEmBreve(
-                        "🏠",
-                        "@${app.sessao.arroba.orEmpty()}",
-                        "Seu perfil, com minibio e plantômetro, chega numa próxima entrega.",
-                    )
-                    // Engrenagem no canto superior direito, como no documento de requisitos
-                    TextButton(
-                        onClick = { nav.navigate(Rotas.CONFIGURACOES) },
-                        modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding(),
-                    ) { Text("⚙️", fontSize = 24.sp) }
-                }
+                val donoId = app.sessao.usuarioId ?: return@composable
+                // O plantômetro conta as plantas do Meu Jardim e se atualiza sozinho
+                val plantas by remember(donoId) { app.jardim.plantasDoDono(donoId) }.collectAsState(initial = emptyList())
+                // Lido de novo cada vez que a aba aparece, por exemplo ao voltar de Alterar perfil
+                val dados = remember(donoId) { app.perfil.ler(donoId) }
+                TelaPerfil(
+                    dados,
+                    app.sessao.arroba.orEmpty(),
+                    plantas,
+                    aoAbrirConfiguracoes = { nav.navigate(Rotas.CONFIGURACOES) },
+                )
+            }
+
+            composable(Rotas.ALTERAR_PERFIL) {
+                val donoId = app.sessao.usuarioId ?: return@composable
+                val vm: AlterarPerfilViewModel = viewModel(
+                    factory = viewModelFactory { initializer { AlterarPerfilViewModel(app.perfil, donoId) } },
+                )
+                TelaAlterarPerfil(vm, app.sessao.arroba.orEmpty(), aoTerminar = { nav.popBackStack() })
             }
 
             composable(Rotas.CONFIGURACOES) {
@@ -165,6 +170,7 @@ fun Navegacao(app: ZamypediaApp) {
                 TelaConfiguracoes(
                     app.preferenciasLembretes,
                     aoVoltar = { nav.popBackStack() },
+                    aoAlterarPerfil = { nav.navigate(Rotas.ALTERAR_PERFIL) },
                     aoSair = {
                         escopo.launch {
                             app.conta.sair()

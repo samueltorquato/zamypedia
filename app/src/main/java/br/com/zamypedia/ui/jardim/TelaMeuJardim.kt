@@ -74,7 +74,7 @@ fun TelaMeuJardim(vm: JardimViewModel, aoAdicionar: () -> Unit, aoAbrirPlanta: (
                                 DropdownMenuItem(
                                     text = { Text((if (opcao == ordenacao) "✓ " else "") + opcao.rotulo) },
                                     onClick = {
-                                        vm.ordenacao.value = opcao
+                                        vm.mudarOrdenacao(opcao)
                                         menuAberto = false
                                     },
                                 )

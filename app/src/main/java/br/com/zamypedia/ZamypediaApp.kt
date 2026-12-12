@@ -5,6 +5,8 @@ import android.app.Application
 import br.com.zamypedia.dados.JardimRepositorio
 import br.com.zamypedia.dados.RegistrosRepositorio
 import br.com.zamypedia.dados.local.BancoLocal
+import br.com.zamypedia.dados.local.PerfilLocal
+import br.com.zamypedia.dados.local.PreferenciasJardim
 import br.com.zamypedia.dados.local.SessaoLocal
 import br.com.zamypedia.dados.nuvem.ContaRepositorio
 import br.com.zamypedia.dados.nuvem.Supabase
@@ -13,7 +15,7 @@ import br.com.zamypedia.lembretes.PreferenciasLembretes
 
 /**
  * Criado uma única vez quando o app abre. Guarda as peças compartilhadas por todas as telas
- * (banco, sessão, conexão com o Supabase), para não criar várias cópias delas.
+ * (banco, sessão, preferências, conexão com o Supabase), para não criar várias cópias delas.
  */
 class ZamypediaApp : Application() {
     lateinit var sessao: SessaoLocal
@@ -27,6 +29,10 @@ class ZamypediaApp : Application() {
         private set
     lateinit var preferenciasLembretes: PreferenciasLembretes
         private set
+    lateinit var preferenciasJardim: PreferenciasJardim
+        private set
+    lateinit var perfil: PerfilLocal
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -36,6 +42,8 @@ class ZamypediaApp : Application() {
         jardim = JardimRepositorio(banco.plantaJardimDao())
         registros = RegistrosRepositorio(banco.registroDao())
         preferenciasLembretes = PreferenciasLembretes(this)
+        preferenciasJardim = PreferenciasJardim(this)
+        perfil = PerfilLocal(this)
 
         // Garante que o aviso diário esteja agendado. Se já estiver, nada muda.
         AvisoDiarioWorker.criarCanal(this)

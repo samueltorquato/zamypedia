@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/zamypedia/ui/conta/TelaEntrar.kt
 package br.com.zamypedia.ui.conta
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,11 +23,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import br.com.zamypedia.R
 
 /** Tela 1: Entrar com e-mail e senha. */
 @Composable
@@ -40,8 +42,8 @@ fun TelaEntrar(vm: ContaViewModel, aoEntrar: () -> Unit, aoCriarConta: () -> Uni
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("🪴", fontSize = 64.sp)
-        Text("Zamypedia", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        Image(painterResource(R.drawable.logo_zamiopedia), contentDescription = null, modifier = Modifier.size(120.dp))
+        Text("Zamiopédia", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(32.dp))
 
         OutlinedTextField(

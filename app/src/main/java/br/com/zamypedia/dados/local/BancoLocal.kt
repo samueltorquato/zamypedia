@@ -9,15 +9,17 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** O banco de dados que fica dentro do celular. É a "fonte da verdade" do app. */
-@Database(entities = [PlantaJardim::class, Registro::class], version = 2, exportSchema = true)
+@Database(entities = [PlantaJardim::class, Registro::class], version = 3, exportSchema = true)
 abstract class BancoLocal : RoomDatabase() {
     abstract fun plantaJardimDao(): PlantaJardimDao
     abstract fun registroDao(): RegistroDao
 
     companion object {
         fun criar(context: Context): BancoLocal =
+            // O nome do arquivo continua "zamypedia.db" mesmo com o app renomeado,
+            // senão o Android criaria um banco novo e vazio.
             Room.databaseBuilder(context, BancoLocal::class.java, "zamypedia.db")
-                .addMigrations(MIGRACAO_1_2)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3)
                 .build()
 
         /**
@@ -38,6 +40,68 @@ abstract class BancoLocal : RoomDatabase() {
                         "`pendente_envio` INTEGER NOT NULL, PRIMARY KEY(`id`))"
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_registro_planta_id` ON `registro` (`planta_id`)")
+            }
+        }
+
+        /**
+         * Versão 2 para 3 (terceira entrega, feedback da usuária de teste).
+         *
+         * As caixas de texto livres viraram listas de opções. Como não dá para adivinhar
+         * qual opção cada texto antigo quis dizer, tudo o que estava escrito nelas é copiado
+         * para o novo campo "Anotações", com o nome do campo antes. Nada se perde.
+         *
+         * O SQLite dos celulares mais antigos não sabe apagar colunas, por isso a tabela
+         * de plantas é recriada: cria a nova, copia os dados, apaga a antiga e troca o nome.
+         */
+        val MIGRACAO_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 1. Tabela nova de plantas, no formato da versão 3
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `planta_jardim_v3` (" +
+                        "`id` TEXT NOT NULL, `dono_id` TEXT NOT NULL, `nome_popular` TEXT NOT NULL, `nome_cientifico` TEXT, " +
+                        "`vinculo` TEXT NOT NULL, `foto_caminho` TEXT, `criado_em` INTEGER NOT NULL, `alterado_em` INTEGER NOT NULL, " +
+                        "`apagado` INTEGER NOT NULL, `pendente_envio` INTEGER NOT NULL, " +
+                        "`reino` TEXT, `filo` TEXT, `classe` TEXT, `ordem` TEXT, `familia` TEXT, `subfamilia` TEXT, " +
+                        "`genero` TEXT, `especie` TEXT, " +
+                        "`luz` TEXT, `tipo_vaso` TEXT, `drenagem` TEXT, `solo` TEXT, `cobertura` TEXT, `anotacoes` TEXT, " +
+                        "`desde_ano` INTEGER, `desde_mes` INTEGER, `desde_dia` INTEGER, " +
+                        "`morte_ano` INTEGER, `morte_mes` INTEGER, `morte_dia` INTEGER, `motivo_morte` TEXT, " +
+                        "`floracao` TEXT, PRIMARY KEY(`id`))"
+                )
+
+                // 2. Junta os textos antigos num só, uma linha por campo preenchido.
+                //    Em SQL, 'Luz: ' || NULL dá NULL, e o COALESCE troca esse NULL por texto vazio.
+                val camposAntigos = listOf(
+                    "taxonomia" to "Taxonomia",
+                    "luz" to "Luz",
+                    "agua" to "Água",
+                    "solo" to "Solo",
+                    "nutrientes" to "Nutrientes",
+                    "sinais_folhas" to "Sinais nas folhas",
+                    "sinais_pragas" to "Pragas e doenças",
+                )
+                val juncao = camposAntigos.joinToString(" || ") { (coluna, rotulo) ->
+                    "COALESCE('$rotulo: ' || NULLIF(TRIM(`$coluna`), '') || char(10), '')"
+                }
+                val anotacoes = "NULLIF(TRIM($juncao, char(10)), '')"
+
+                // 3. Copia as plantas. Luz e solo começam vazios, porque agora são listas de opções.
+                db.execSQL(
+                    "INSERT INTO `planta_jardim_v3` (" +
+                        "`id`, `dono_id`, `nome_popular`, `nome_cientifico`, `vinculo`, `foto_caminho`, `criado_em`, " +
+                        "`alterado_em`, `apagado`, `pendente_envio`, `anotacoes`, `desde_ano`, `desde_mes`, `desde_dia`, `floracao`) " +
+                        "SELECT `id`, `dono_id`, `nome_popular`, `nome_cientifico`, `vinculo`, `foto_caminho`, `criado_em`, " +
+                        "`alterado_em`, `apagado`, `pendente_envio`, $anotacoes, `desde_ano`, `desde_mes`, `desde_dia`, `floracao` " +
+                        "FROM `planta_jardim`"
+                )
+
+                // 4. Troca a tabela antiga pela nova
+                db.execSQL("DROP TABLE `planta_jardim`")
+                db.execSQL("ALTER TABLE `planta_jardim_v3` RENAME TO `planta_jardim`")
+
+                // 5. Registros ganham foto, opções marcadas, título e texto
+                listOf("foto_caminho", "opcoes", "titulo", "texto")
+                    .forEach { db.execSQL("ALTER TABLE `registro` ADD COLUMN `$it` TEXT") }
             }
         }
     }

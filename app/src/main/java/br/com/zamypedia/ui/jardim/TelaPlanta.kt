@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,29 +18,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,33 +43,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import br.com.zamypedia.dados.JardimRepositorio
-import br.com.zamypedia.dados.local.Floracao
+import br.com.zamypedia.dados.Opcoes
 import br.com.zamypedia.dados.local.PlantaJardim
-import br.com.zamypedia.dados.local.Registro
-import br.com.zamypedia.dados.local.TipoRegistro
 import br.com.zamypedia.lembretes.CalculoLembretes
 import br.com.zamypedia.lembretes.Previsao
+import br.com.zamypedia.ui.comum.EscolhaMultipla
+import br.com.zamypedia.ui.comum.EscolhaUnica
 import br.com.zamypedia.ui.comum.SeletorDataParcial
+import br.com.zamypedia.ui.comum.TituloSecao
 import br.com.zamypedia.ui.comum.formatarDataParcial
-import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-
-private val formatoData: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /**
  * Tela 5: ficha da planta. Cabeçalho, próximos cuidados e três abas:
- * Informações (Bloco 01), História (Bloco 02) e Cuidados (Bloco 03).
+ * Informações, História e Cuidados (esta última em AbaCuidados.kt).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TelaPlanta(
     vm: FichaViewModel,
-    repositorio: JardimRepositorio,
-    idPlanta: String,
     aoVoltar: () -> Unit,
     aoEditar: (String) -> Unit,
 ) {
@@ -86,7 +70,6 @@ fun TelaPlanta(
     val previsoes by vm.previsoes.collectAsState()
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var confirmarExclusao by remember { mutableStateOf(false) }
-    val escopo = rememberCoroutineScope()
 
     Scaffold(topBar = {
         TopAppBar(
@@ -112,8 +95,8 @@ fun TelaPlanta(
             Column(Modifier.padding(16.dp)) {
                 when (aba) {
                     0 -> AbaInformacoes(p, vm)
-                    1 -> AbaHistoria(p, registros.filter { it.tipoEnum == TipoRegistro.FLORACAO }, vm)
-                    else -> AbaCuidados(registros.filter { it.tipoEnum?.cuidado == true }, vm)
+                    1 -> AbaHistoria(p, vm)
+                    else -> AbaCuidados(p, registros, vm)
                 }
             }
         }
@@ -123,14 +106,11 @@ fun TelaPlanta(
         AlertDialog(
             onDismissRequest = { confirmarExclusao = false },
             title = { Text("Excluir planta?") },
-            text = { Text("A planta, a foto e os registros dela serão removidos do seu jardim.") },
+            text = { Text("A planta, as fotos e os registros dela serão removidos do seu jardim.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmarExclusao = false
-                    escopo.launch {
-                        repositorio.excluir(idPlanta)
-                        aoVoltar()
-                    }
+                    vm.excluirPlanta(aoTerminar = aoVoltar)
                 }) { Text("Excluir") }
             },
             dismissButton = { TextButton(onClick = { confirmarExclusao = false }) { Text("Cancelar") } },
@@ -190,7 +170,10 @@ private fun ProximosCuidados(previsoes: List<Previsao>) {
     }
 }
 
-/** Bloco 01: informações escritas pela própria pessoa (nesta fase, sem ficha oficial). */
+/**
+ * Aba Informações: taxonomia em campos separados e listas de opções (luz, vaso, drenagem, solo, cobertura).
+ * Nesta fase, sem ficha oficial, quem preenche é a própria pessoa.
+ */
 @Composable
 private fun AbaInformacoes(p: PlantaJardim, vm: FichaViewModel) {
     val salvo = InformacoesPlanta.de(p)
@@ -198,36 +181,55 @@ private fun AbaInformacoes(p: PlantaJardim, vm: FichaViewModel) {
     var info by remember(p.id) { mutableStateOf(salvo) }
     val mudou = info != salvo
 
-    Campo("Taxonomia (família, gênero)", info.taxonomia) { info = info.copy(taxonomia = it) }
-    Campo("Luz", info.luz) { info = info.copy(luz = it) }
-    Campo("Água", info.agua) { info = info.copy(agua = it) }
-    Campo("Solo", info.solo) { info = info.copy(solo = it) }
-    Campo("Nutrientes", info.nutrientes) { info = info.copy(nutrientes = it) }
-    Campo("Sinais nas folhas", info.sinaisFolhas) { info = info.copy(sinaisFolhas = it) }
-    Campo("Pragas e doenças", info.sinaisPragas) { info = info.copy(sinaisPragas = it) }
+    TituloSecao("Hierarquia taxonômica", "Preencha só o que souber.")
+    // Dois campos por linha: Reino e Divisão/Filo, Classe e Ordem, e assim por diante
+    Opcoes.TAXONOMIA.indices.chunked(2).forEach { par ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            par.forEach { i ->
+                OutlinedTextField(
+                    value = info.taxonomia[i],
+                    onValueChange = { texto ->
+                        info = info.copy(taxonomia = info.taxonomia.toMutableList().also { it[i] = texto })
+                    },
+                    label = { Text(Opcoes.TAXONOMIA[i]) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).padding(bottom = 6.dp),
+                )
+            }
+        }
+    }
+
+    TituloSecao("Luz", "Marque uma.")
+    EscolhaUnica(Opcoes.LUZ, info.luz) { info = info.copy(luz = it) }
+
+    TituloSecao("Tipo de vaso", "Marque um. Ao registrar \"Troquei de vaso\", este campo é atualizado.")
+    EscolhaUnica(Opcoes.VASOS, info.tipoVaso) { info = info.copy(tipoVaso = it) }
+
+    TituloSecao("Solo", "Marque um ou mais.")
+    EscolhaMultipla(Opcoes.SOLO, info.solo, { info = info.copy(solo = it) })
+
+    TituloSecao("Camada de drenagem", "Marque uma.")
+    EscolhaUnica(Opcoes.DRENAGEM, info.drenagem) { info = info.copy(drenagem = it) }
+
+    TituloSecao("Camada de cobertura", "Marque uma ou mais.")
+    EscolhaMultipla(Opcoes.COBERTURA, info.cobertura, { info = info.copy(cobertura = it) })
+
+    TituloSecao("Anotações", "Texto livre. O que estava escrito nos campos antigos foi guardado aqui.")
+    OutlinedTextField(
+        value = info.anotacoes,
+        onValueChange = { info = info.copy(anotacoes = it) },
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        maxLines = 8,
+    )
 
     Button(onClick = { vm.salvarInformacoes(info) }, enabled = mudou) {
         Text(if (mudou) "Salvar informações" else "Informações salvas ✓")
     }
 }
 
-/** Um campo de texto do Bloco 01. */
+/** Aba História: desde quando está em casa, e quando morreu (com os possíveis motivos). */
 @Composable
-private fun Campo(rotulo: String, valor: String, aoMudar: (String) -> Unit) {
-    OutlinedTextField(
-        valor, aoMudar,
-        label = { Text(rotulo) },
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        maxLines = 5,
-    )
-}
-
-/** Bloco 02: desde quando está em casa, situação de floração e datas em que floresceu. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AbaHistoria(p: PlantaJardim, floracoes: List<Registro>, vm: FichaViewModel) {
-    var escolherData by remember { mutableStateOf(false) }
-
+private fun AbaHistoria(p: PlantaJardim, vm: FichaViewModel) {
     Text("Desde quando está em sua casa", style = MaterialTheme.typography.titleSmall)
     Text(
         formatarDataParcial(p.desdeAno, p.desdeMes, p.desdeDia) ?: "Não informado. Só o ano é obrigatório.",
@@ -240,124 +242,28 @@ private fun AbaHistoria(p: PlantaJardim, floracoes: List<Registro>, vm: FichaVie
     HorizontalDivider()
     Spacer(Modifier.height(12.dp))
 
-    Text("Floração", style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Floracao.entries.forEach { f ->
-            val marcado = p.floracaoEnum == f
-            // Tocar de novo na opção marcada desmarca
-            FilterChip(selected = marcado, onClick = { vm.salvarFloracao(if (marcado) null else f) }, label = { Text(f.rotulo) })
-        }
-    }
-    Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = { escolherData = true }) { Text("🌸 Anotar floração") }
-    Spacer(Modifier.height(8.dp))
-    if (floracoes.isEmpty()) {
-        Text("Nenhuma floração anotada.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
-        floracoes.forEach { LinhaRegistro(it, vm) }
-    }
-
-    if (escolherData) {
-        DialogoData(
-            titulo = "Quando floresceu?",
-            aoConfirmar = { data -> vm.adicionarRegistro(TipoRegistro.FLORACAO, data) },
-            aoFechar = { escolherData = false },
-        )
-    }
-}
-
-/** Bloco 03: botões de cuidado e o histórico deles. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AbaCuidados(cuidados: List<Registro>, vm: FichaViewModel) {
-    var tipoEscolhido by remember { mutableStateOf<TipoRegistro?>(null) }
-
-    Text("Registrar um cuidado", style = MaterialTheme.typography.titleSmall)
+    Text("Quando morreu", style = MaterialTheme.typography.titleSmall)
     Text(
-        "A data começa em hoje. Dá para escolher outro dia, se esqueceu de anotar.",
-        style = MaterialTheme.typography.bodySmall,
+        formatarDataParcial(p.morteAno, p.morteMes, p.morteDia)
+            ?: "Preencha só se a planta morreu. Ela passa a aparecer como \"Já tive\".",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TipoRegistro.cuidados.forEach { tipo ->
-            OutlinedButton(onClick = { tipoEscolhido = tipo }) { Text("${tipo.emoji} ${tipo.feito}") }
-        }
-    }
+    SeletorDataParcial(p.morteAno, p.morteMes, p.morteDia) { ano, mes, dia -> vm.salvarMorte(ano, mes, dia) }
 
-    Spacer(Modifier.height(16.dp))
-    Text("Histórico", style = MaterialTheme.typography.titleSmall)
-    if (cuidados.isEmpty()) {
-        Text("Nenhum cuidado registrado ainda.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
-        cuidados.forEach { LinhaRegistro(it, vm) }
-    }
-
-    tipoEscolhido?.let { tipo ->
-        DialogoData(
-            titulo = "${tipo.emoji} ${tipo.feito} em",
-            aoConfirmar = { data -> vm.adicionarRegistro(tipo, data) },
-            aoFechar = { tipoEscolhido = null },
-        )
-    }
-}
-
-/** Uma linha do histórico, com opção de apagar um registro feito por engano. */
-@Composable
-private fun LinhaRegistro(r: Registro, vm: FichaViewModel) {
-    var confirmar by remember { mutableStateOf(false) }
-    val tipo = r.tipoEnum ?: return
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("${tipo.emoji} ${tipo.feito} em ${r.data.format(formatoData)}", Modifier.weight(1f))
-        TextButton(onClick = { confirmar = true }) { Text("Apagar") }
-    }
-    if (confirmar) {
-        AlertDialog(
-            onDismissRequest = { confirmar = false },
-            title = { Text("Apagar registro?") },
-            text = { Text("${tipo.feito} em ${r.data.format(formatoData)}") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmar = false
-                    vm.apagarRegistro(r.id)
-                }) { Text("Apagar") }
-            },
-            dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
-        )
-    }
-}
-
-/**
- * Calendário para escolher o dia, começando em hoje. Dias futuros ficam bloqueados.
- * O calendário do Material trabalha com milissegundos em UTC, por isso as conversões abaixo.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DialogoData(titulo: String, aoConfirmar: (LocalDate) -> Unit, aoFechar: () -> Unit) {
-    val hoje = LocalDate.now()
-    val estado = rememberDatePickerState(
-        initialSelectedDateMillis = paraMillisUtc(hoje),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = !deMillisUtc(utcTimeMillis).isAfter(hoje)
-            override fun isSelectableYear(year: Int) = year <= hoje.year
-        },
+    Spacer(Modifier.height(12.dp))
+    // Começa com o motivo salvo. Recomeça se o motivo salvo mudar.
+    var motivo by remember(p.id, p.motivoMorte) { mutableStateOf(p.motivoMorte.orEmpty()) }
+    OutlinedTextField(
+        value = motivo,
+        onValueChange = { motivo = it },
+        label = { Text("Possíveis motivos da morte") },
+        modifier = Modifier.fillMaxWidth(),
+        maxLines = 6,
     )
-    DatePickerDialog(
-        onDismissRequest = aoFechar,
-        confirmButton = {
-            TextButton(onClick = {
-                estado.selectedDateMillis?.let { aoConfirmar(deMillisUtc(it)) }
-                aoFechar()
-            }) { Text("Registrar") }
-        },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
-    ) {
-        DatePicker(
-            state = estado,
-            title = { Text(titulo, Modifier.padding(start = 24.dp, top = 16.dp)) },
-        )
+    Spacer(Modifier.height(4.dp))
+    val motivoMudou = motivo.trim() != p.motivoMorte.orEmpty()
+    OutlinedButton(onClick = { vm.salvarMotivoMorte(motivo) }, enabled = motivoMudou) {
+        Text(if (motivoMudou || p.motivoMorte == null) "Salvar motivo" else "Motivo salvo ✓")
     }
 }
-
-private fun paraMillisUtc(data: LocalDate): Long = data.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-private fun deMillisUtc(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()

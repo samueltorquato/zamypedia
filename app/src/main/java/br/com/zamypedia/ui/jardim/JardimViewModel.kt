@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.zamypedia.dados.JardimRepositorio
 import br.com.zamypedia.dados.local.PlantaJardim
+import br.com.zamypedia.dados.local.PreferenciasJardim
 import br.com.zamypedia.dados.local.Vinculo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,12 +22,29 @@ enum class Ordenacao(val rotulo: String) {
     MAIS_RECENTES("Mais recentes primeiro"),
 }
 
-/** Controla a tela Meu Jardim: lista de plantas, filtro por vínculo e ordenação. */
-class JardimViewModel(repositorio: JardimRepositorio, donoId: String) : ViewModel() {
+/**
+ * Controla a tela Meu Jardim: lista de plantas, filtro por vínculo e ordenação.
+ * A ordenação escolhida fica guardada e volta na próxima vez (pedido da usuária de teste).
+ */
+class JardimViewModel(
+    repositorio: JardimRepositorio,
+    donoId: String,
+    private val preferencias: PreferenciasJardim,
+) : ViewModel() {
 
     /** null significa "Todas". */
     val filtro = MutableStateFlow<Vinculo?>(null)
-    val ordenacao = MutableStateFlow(Ordenacao.MAIS_RECENTES)
+
+    /** Começa com a última ordenação escolhida. Na primeira vez, mais recentes primeiro. */
+    val ordenacao = MutableStateFlow(
+        Ordenacao.entries.firstOrNull { it.name == preferencias.ordenacao } ?: Ordenacao.MAIS_RECENTES
+    )
+
+    /** Troca a ordenação e guarda a escolha. */
+    fun mudarOrdenacao(nova: Ordenacao) {
+        ordenacao.value = nova
+        preferencias.ordenacao = nova.name
+    }
 
     // Compara textos do jeito do português: "árvore" fica junto de "arruda", sem diferenciar maiúsculas
     private val comparadorPtBr = Collator.getInstance(Locale("pt", "BR")).apply { strength = Collator.PRIMARY }

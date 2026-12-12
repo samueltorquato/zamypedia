@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Arquivo: app/src/main/res/values/strings.xml -->
 <resources>
-    <string name="app_name">Zamypedia</string>
+    <!-- Nome que aparece embaixo do ícone. Mudou em 12/12/2026, a pedido da usuária de teste. -->
+    <string name="app_name">Zamiopédia</string>
 </resources>
