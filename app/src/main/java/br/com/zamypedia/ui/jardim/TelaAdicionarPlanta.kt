@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import br.com.zamypedia.dados.local.Vinculo
 import br.com.zamypedia.ui.comum.BotoesFoto
+import br.com.zamypedia.ui.comum.ChaveCompartilhar
 import br.com.zamypedia.ui.comum.lembrarAcoesFoto
 
 /** Tela 4: Adicionar (ou editar) planta: nomes, vínculo e uma foto. */
@@ -89,6 +90,13 @@ fun TelaAdicionarPlanta(vm: EdicaoPlantaViewModel, aoTerminar: () -> Unit) {
                         onClick = { vm.vinculo = v },
                         label = { Text(v.rotulo, color = Color(v.corHex)) },
                     )
+                }
+            }
+
+            if (vm.podeCompartilhar) {
+                Spacer(Modifier.height(12.dp))
+                ChaveCompartilhar(vm.compartilhado, "Seus zamigos veem o nome popular, a foto e o dia em que você adicionou.") {
+                    vm.compartilhado = it
                 }
             }
 

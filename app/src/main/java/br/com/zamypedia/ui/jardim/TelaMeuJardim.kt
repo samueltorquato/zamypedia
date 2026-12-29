@@ -55,7 +55,14 @@ import java.io.File
 /** Tela 3: Meu Jardim. Grade de três colunas, filtro por vínculo e ordenação. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaMeuJardim(vm: JardimViewModel, aoAdicionar: () -> Unit, aoAbrirPlanta: (String) -> Unit) {
+fun TelaMeuJardim(
+    vm: JardimViewModel,
+    aoAdicionar: () -> Unit,
+    aoAbrirPlanta: (String) -> Unit,
+    // Aviso de que a cópia de segurança está parada, ou null
+    alertaDaCopia: String?,
+    aoAbrirCopia: () -> Unit,
+) {
     val plantas by vm.plantas.collectAsState()
     val filtro by vm.filtro.collectAsState()
     val ordenacao by vm.ordenacao.collectAsState()
@@ -92,6 +99,13 @@ fun TelaMeuJardim(vm: JardimViewModel, aoAdicionar: () -> Unit, aoAbrirPlanta: (
         },
     ) { margens ->
         Column(Modifier.padding(margens).fillMaxSize()) {
+            if (alertaDaCopia != null) {
+                Text(
+                    alertaDaCopia,
+                    Modifier.fillMaxWidth().clickable(onClick = aoAbrirCopia).padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             // Barra secundária de vínculo: Todas, Tenho, Já tive, Quero ter
             Row(
                 Modifier

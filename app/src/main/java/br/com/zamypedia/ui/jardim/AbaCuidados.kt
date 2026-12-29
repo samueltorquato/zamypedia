@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import br.com.zamypedia.dados.GuiaProblemas
 import br.com.zamypedia.dados.Opcoes
 import br.com.zamypedia.dados.local.Floracao
 import br.com.zamypedia.dados.local.PlantaJardim
@@ -52,10 +53,12 @@ import br.com.zamypedia.dados.local.Registro
 import br.com.zamypedia.dados.local.TipoRegistro
 import br.com.zamypedia.ui.comum.AcoesFoto
 import br.com.zamypedia.ui.comum.BotoesFoto
+import br.com.zamypedia.ui.comum.ChaveCompartilhar
 import br.com.zamypedia.ui.comum.EscolhaMultipla
 import br.com.zamypedia.ui.comum.EscolhaUnica
 import br.com.zamypedia.ui.comum.TituloSecao
 import br.com.zamypedia.ui.comum.lembrarAcoesFoto
+import br.com.zamypedia.ui.guia.ExplicacaoDoGuia
 import coil.compose.AsyncImage
 import java.io.File
 import java.time.Instant
@@ -99,7 +102,7 @@ private fun camposDe(tipo: TipoRegistro): CamposRegistro = when (tipo) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AbaCuidados(p: PlantaJardim, registros: List<Registro>, vm: FichaViewModel) {
+fun AbaCuidados(p: PlantaJardim, registros: List<Registro>, vm: FichaViewModel, aoAbrirGuia: () -> Unit) {
     val context = LocalContext.current
     var tipoAberto by remember { mutableStateOf<TipoRegistro?>(null) }
     val sugestoes by vm.sugestoesTratamento.collectAsState()
@@ -113,6 +116,7 @@ fun AbaCuidados(p: PlantaJardim, registros: List<Registro>, vm: FichaViewModel) 
             OutlinedButton(onClick = { tipoAberto = tipo }) { Text("${tipo.emoji} ${tipo.feito}") }
         }
     }
+    TextButton(onClick = aoAbrirGuia) { Text("📖 Guia de problemas: causas e o que fazer") }
 
     Spacer(Modifier.height(16.dp))
     HorizontalDivider()
@@ -177,6 +181,15 @@ private fun DialogoRegistro(
     var titulo by remember { mutableStateOf("") }
     var texto by remember { mutableStateOf("") }
     var erro by remember { mutableStateOf<String?>(null) }
+    var verTodosTitulos by remember { mutableStateOf(false) }
+    var compartilhar by remember { mutableStateOf(false) }
+    var verGuia by remember { mutableStateOf(false) }
+
+    // Põe uma doença ou praga no título. Se já houver algo escrito, junta com vírgula.
+    fun usarNoTitulo(opcao: String) {
+        titulo = if (titulo.isBlank()) opcao else "${titulo.trim()}, $opcao"
+        erro = null
+    }
 
     // Desistiu: a foto escolhida é apagada
     fun cancelar() {
@@ -226,16 +239,45 @@ private fun DialogoRegistro(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             sugestoesTitulo.forEach { s ->
                                 SuggestionChip(
-                                    onClick = {
-                                        titulo = if (titulo.isBlank()) s else "${titulo.trim()}, $s"
-                                        erro = null
-                                    },
+                                    onClick = { usarNoTitulo(s) },
                                     label = { Text(s) },
                                 )
                             }
                         }
                     }
+                    // Todas as doenças e pragas das listas, para tratar algo que ainda não foi registrado
+                    TextButton(onClick = { verTodosTitulos = !verTodosTitulos }) {
+                        Text(if (verTodosTitulos) "Esconder a lista ▴" else "Escolher da lista de doenças e pragas ▾")
+                    }
+                    if (verTodosTitulos) {
+                        Opcoes.TITULOS_TRATAMENTO.filter { it !in sugestoesTitulo }.forEach { opcao ->
+                            Text(
+                                opcao,
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        usarNoTitulo(opcao)
+                                        verTodosTitulos = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
+                }
+
+                // Explicação dos sintomas marcados, sem sair da janela para não perder o que foi preenchido
+                if (tipo == TipoRegistro.DOENCA && marcadas.isNotEmpty()) {
+                    TextButton(onClick = { verGuia = !verGuia }) {
+                        Text(if (verGuia) "Esconder as causas ▴" else "📖 O que pode ser? ▾")
+                    }
+                    if (verGuia) {
+                        Opcoes.SINTOMAS.filter { it in marcadas }.mapNotNull { GuiaProblemas.de(it) }.forEach {
+                            Text(it.sintoma, style = MaterialTheme.typography.titleSmall)
+                            ExplicacaoDoGuia(it)
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
                 }
 
                 if (rotuloTexto != null) {
@@ -268,6 +310,12 @@ private fun DialogoRegistro(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                if (vm.podeCompartilhar) {
+                    ChaveCompartilhar(compartilhar, "Vão a ação, a data, o nome da planta e a foto. O resto fica só com você.") {
+                        compartilhar = it
+                    }
+                }
+
                 (erro ?: vm.mensagem)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -280,7 +328,7 @@ private fun DialogoRegistro(
                     } else {
                         // Guarda as opções na mesma ordem da lista, e não na ordem em que foram tocadas
                         val opcoes = campos.opcoes.filter { it in marcadas }
-                        vm.adicionarRegistro(tipo, data, opcoes, titulo, texto)
+                        vm.adicionarRegistro(tipo, data, opcoes, titulo, texto, compartilhar)
                         vm.limparMensagem()
                         aoFechar()
                     }
@@ -333,7 +381,14 @@ private fun LinhaRegistro(r: Registro, vm: FichaViewModel) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        TextButton(onClick = { confirmar = true }) { Text("Apagar") }
+        Column(horizontalAlignment = Alignment.End) {
+            TextButton(onClick = { confirmar = true }) { Text("Apagar") }
+            if (vm.podeCompartilhar) {
+                TextButton(onClick = { vm.compartilharRegistro(r.id, !r.compartilhado) }) {
+                    Text(if (r.compartilhado) "👥 Parar de compartilhar" else "Compartilhar", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
     }
 
     if (confirmar) {

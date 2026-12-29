@@ -5,12 +5,16 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
 /**
  * Um registro da aba Cuidados: um cuidado, uma floração, uma doença, uma praga ou um tratamento.
  * Exemplo: "Reguei a Jiboia em 21/11/2026, rega por imersão, com foto".
+ *
+ * @Serializable: vai para a cópia de segurança em JSON. NÃO renomeie os campos (ver PlantaJardim).
  */
+@Serializable
 @Entity(tableName = "registro", indices = [Index("planta_id")])
 data class Registro(
     @PrimaryKey val id: String,
@@ -33,6 +37,9 @@ data class Registro(
     @ColumnInfo(name = "titulo") val titulo: String? = null,
     // Texto livre: outros nutrientes, descrição do tratamento, observações
     @ColumnInfo(name = "texto") val texto: String? = null,
+
+    // Versão 4 do banco: a pessoa escolheu compartilhar com os zamigos. Começa sempre desligado.
+    @ColumnInfo(name = "compartilhado", defaultValue = "0") val compartilhado: Boolean = false,
 ) {
     val data: LocalDate get() = LocalDate.ofEpochDay(dataDia)
     val tipoEnum: TipoRegistro? get() = TipoRegistro.entries.firstOrNull { it.name == tipo }

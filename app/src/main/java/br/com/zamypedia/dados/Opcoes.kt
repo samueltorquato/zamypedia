@@ -61,6 +61,8 @@ object Opcoes {
 
     /**
      * Sintomas do registro "Identifiquei uma doença": marca um ou mais.
+     * Cada sintoma tem uma explicação em GuiaProblemas.kt. Ao mudar um texto aqui, mude lá também.
+     * "Manchas pretas com borda amarela" saiu em 29/12/2026, por repetir "Manchas escuras com bordas amarelas".
      * Formigas e saúvas saíram desta lista e ficam só em Pragas (decidido por Samuel em 12/12/2026).
      */
     val SINTOMAS = emOrdemAlfabetica(
@@ -93,7 +95,6 @@ object Opcoes {
             "Flor cai ainda em botão",
             "Mancha estrelada ou em zigue-zague",
             "Pintinhas pequenas em toda a folha",
-            "Manchas pretas com borda amarela",
             "Manchas amarronzadas",
             "Camada aveludada, branca ou acinzentada nas folhas e flores",
             "Base podre",
@@ -108,6 +109,9 @@ object Opcoes {
             "Marias-fedidas ou percevejos", "Moscas-brancas", "Moscas-das-frutas", "Pulgões",
         )
     )
+
+    /** Títulos prontos do registro "Como tratei": todas as doenças e pragas, em ordem alfabética. */
+    val TITULOS_TRATAMENTO = emOrdemAlfabetica(SINTOMAS + PRAGAS)
 
     // ----- Como as escolhas são guardadas no banco -----
     // Várias opções viram um único texto separado por " | ", por exemplo "Areia | Perlita".

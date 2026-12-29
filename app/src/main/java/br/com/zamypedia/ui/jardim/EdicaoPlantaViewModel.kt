@@ -23,11 +23,13 @@ class EdicaoPlantaViewModel(
     private val repositorio: JardimRepositorio,
     private val donoId: String,
     private val idPlanta: String?,
+    val podeCompartilhar: Boolean,
 ) : ViewModel() {
 
     var nomePopular by mutableStateOf("")
     var nomeCientifico by mutableStateOf("")
     var vinculo by mutableStateOf(Vinculo.TENHO)
+    var compartilhado by mutableStateOf(false)
     var fotoCaminho by mutableStateOf<String?>(null)
         private set
     var processandoFoto by mutableStateOf(false)
@@ -49,6 +51,7 @@ class EdicaoPlantaViewModel(
                     nomeCientifico = it.nomeCientifico ?: ""
                     vinculo = it.vinculoEnum
                     fotoCaminho = it.fotoCaminho
+                    compartilhado = it.compartilhado
                 }
             }
         }
@@ -83,7 +86,7 @@ class EdicaoPlantaViewModel(
             return
         }
         viewModelScope.launch {
-            repositorio.salvar(idPlanta, donoId, nomePopular, nomeCientifico, vinculo, fotoCaminho)
+            repositorio.salvar(idPlanta, donoId, nomePopular, nomeCientifico, vinculo, fotoCaminho, compartilhado)
             salvou = true
             aoSalvar()
         }

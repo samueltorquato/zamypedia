@@ -37,7 +37,8 @@ class AvisoDiarioWorker(context: Context, params: WorkerParameters) : CoroutineW
         val prefs = app.preferenciasLembretes
 
         val hoje = LocalDate.now()
-        val nomes = app.jardim.listarDoDono(donoId).associate { it.id to it.nomePopular }
+        // Plantas que morreram (ou "Já tive") ficam de fora do aviso
+        val nomes = app.jardim.listarDoDono(donoId).filter { it.recebeLembrete }.associate { it.id to it.nomePopular }
         val vencidos = CalculoLembretes.previsoes(app.registros.todosDoDono(donoId))
             .filter { it.plantaId in nomes && prefs.ligado(it.tipo) && it.diasAte(hoje) <= 0 }
 

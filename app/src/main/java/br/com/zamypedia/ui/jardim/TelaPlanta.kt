@@ -64,6 +64,7 @@ fun TelaPlanta(
     vm: FichaViewModel,
     aoVoltar: () -> Unit,
     aoEditar: (String) -> Unit,
+    aoAbrirGuia: () -> Unit,
 ) {
     val planta by vm.planta.collectAsState()
     val registros by vm.registros.collectAsState()
@@ -85,7 +86,8 @@ fun TelaPlanta(
                 .verticalScroll(rememberScrollState()),
         ) {
             Cabecalho(p, aoEditar = { aoEditar(p.id) }, aoExcluir = { confirmarExclusao = true })
-            ProximosCuidados(previsoes)
+            // Planta que morreu não precisa mais de cuidados
+            if (p.recebeLembrete) ProximosCuidados(previsoes)
 
             TabRow(selectedTabIndex = aba) {
                 listOf("Informações", "História", "Cuidados").forEachIndexed { i, titulo ->
@@ -96,7 +98,7 @@ fun TelaPlanta(
                 when (aba) {
                     0 -> AbaInformacoes(p, vm)
                     1 -> AbaHistoria(p, vm)
-                    else -> AbaCuidados(p, registros, vm)
+                    else -> AbaCuidados(p, registros, vm, aoAbrirGuia)
                 }
             }
         }

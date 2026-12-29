@@ -4,16 +4,20 @@ package br.com.zamypedia.dados.local
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * Uma planta do Meu Jardim, como fica guardada no banco do aparelho.
  *
- * As colunas alterado_em, apagado e pendente_envio ainda não são usadas pela nuvem,
- * mas já existem para que a sincronização futura não exija mudar o banco.
+ * As colunas alterado_em, apagado e pendente_envio servem para a cópia de segurança (ver CopiaRepositorio).
+ *
+ * @Serializable: a planta vai para a cópia em JSON, com os nomes destes campos em Kotlin. NÃO os renomeie,
+ * e dê um valor padrão a todo campo novo, senão as cópias antigas deixam de ser lidas.
  *
  * Campos de várias escolhas (solo, cobertura) guardam as opções juntas num texto,
  * no formato de Opcoes.juntar, por exemplo "Areia | Perlita".
  */
+@Serializable
 @Entity(tableName = "planta_jardim")
 data class PlantaJardim(
     // Identificador criado no próprio aparelho (UUID), assim dois celulares nunca geram o mesmo id
@@ -59,16 +63,23 @@ data class PlantaJardim(
     @ColumnInfo(name = "morte_dia") val morteDia: Int? = null,
     @ColumnInfo(name = "motivo_morte") val motivoMorte: String? = null,
 
-    // ----- Aba Cuidados: situação de floração. ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
+    // ----- Aba Cuidados: situação de floração. ESTA_FLORINDO, ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
     @ColumnInfo(name = "floracao") val floracao: String? = null,
+
+    // Versão 4 do banco: a pessoa escolheu compartilhar com os zamigos. Começa sempre desligado.
+    @ColumnInfo(name = "compartilhado", defaultValue = "0") val compartilhado: Boolean = false,
 ) {
     val vinculoEnum: Vinculo get() = Vinculo.deTexto(vinculo)
     val floracaoEnum: Floracao? get() = Floracao.entries.firstOrNull { it.name == floracao }
+
+    /** Planta que morreu, ou que a pessoa não tem mais, não gera lembrete de cuidado. */
+    val recebeLembrete: Boolean get() = morteAno == null && vinculoEnum != Vinculo.JA_TIVE
 }
 
 /** Situação de floração, mostrada na aba Cuidados. */
 enum class Floracao(val rotulo: String) {
-    ESTA_FLORIDA("Está florida"),
+    ESTA_FLORINDO("Está florindo"), // botões começando a abrir
+    ESTA_FLORIDA("Está florida"),   // flores abertas
     JA_FLORESCEU("Já floresceu"),
     NUNCA("Nunca floresceu"),
 }

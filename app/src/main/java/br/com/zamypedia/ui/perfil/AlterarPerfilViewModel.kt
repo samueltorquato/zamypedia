@@ -8,17 +8,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.zamypedia.dados.FilaDeEnvio
 import br.com.zamypedia.dados.local.DadosPerfil
+import br.com.zamypedia.dados.local.EnvioPendente
 import br.com.zamypedia.dados.local.PerfilLocal
 import br.com.zamypedia.util.Fotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Controla a tela Alterar perfil: nome, minibio e foto. Tudo fica só no celular por enquanto. */
+/** Controla a tela Alterar perfil: nome, minibio e foto. Vai para a cópia de segurança e, se a pessoa participa, para os Zamigos. */
 class AlterarPerfilViewModel(
     private val perfil: PerfilLocal,
     private val usuarioId: String,
+    private val fila: FilaDeEnvio,
 ) : ViewModel() {
 
     private val salvo = perfil.ler(usuarioId)
@@ -71,7 +74,11 @@ class AlterarPerfilViewModel(
         if (salvo.fotoCaminho != null && salvo.fotoCaminho != fotoCaminho) Fotos.apagar(salvo.fotoCaminho)
         perfil.salvar(usuarioId, DadosPerfil(nome, minibio, fotoCaminho))
         salvou = true
-        aoSalvar()
+        fila.copiarPerfil()
+        viewModelScope.launch {
+            if (perfil.participa(usuarioId)) fila.pedirEnvio(EnvioPendente.PERFIL)
+            aoSalvar()
+        }
     }
 
     override fun onCleared() {

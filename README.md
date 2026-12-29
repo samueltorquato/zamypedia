@@ -34,13 +34,34 @@ App Android de cultivo de plantas domésticas, para uso pessoal e de pequenos gr
 - O banco do celular passa para a versão 3. As plantas e registros da segunda entrega são mantidos.
 - Listas de opções ficam em `app/src/main/java/br/com/zamypedia/dados/Opcoes.kt`, com testes em `OpcoesTest`.
 
+## O que chega na quarta entrega (0.4.0)
+
+- **Zamigos:** seguir pessoas pelo @ exato, com pedido que a outra pessoa aceita ou recusa. A Linha do tempo mostra as atualizações dos zamigos, com curtir e comentar, e guarda as últimas para ler sem internet. O sino abre as Notificações (lista dentro do app, sem aviso no celular).
+- **Compartilhar é uma escolha, item por item.** A chave "Compartilhar com zamigos" começa desligada. Vão para a nuvem só a ação, a data, o nome da planta e a foto. Sem internet, o envio espera numa fila.
+- **Perfil:** seguidores e seguindo, e o feed com as próprias atualizações.
+- **Guia de problemas:** causas prováveis e o que fazer para cada sintoma, com a fonte. Textos em `dados/GuiaProblemas.kt`. Sem agrotóxicos nem doses.
+- **Cuidados:** nova opção "Está florindo", e o título do "Como tratei" pode vir da lista de doenças e pragas.
+- **Lembretes:** plantas que morreram, ou marcadas como "Já tive", não geram mais aviso.
+- **Configurações** em seções: Alterar perfil, Lembretes, Avisos (novidades de cada versão) e Privacidade (deixar os Zamigos ou apagar a conta).
+- O banco do celular passa para a versão 4. Plantas e registros são mantidos.
+- **Antes de instalar:** rode `supabase/002_zamigos.sql` no painel do Supabase. Sem isso, o resto do app funciona, mas os Zamigos não.
+
+## O que chega na quinta entrega (0.5.0)
+
+- **Cópia de segurança do jardim inteiro** no Supabase: plantas, registros, fotos, perfil e lembretes. Começa ligada para todos, e um aviso na primeira abertura explica o que vai para a nuvem e quem consegue ver.
+- **Envio automático:** cada mudança vai quando houver internet, mesmo com o app fechado. Dá para usar só o Wi-Fi.
+- **Celular novo:** ao entrar na conta, o app oferece restaurar. A restauração junta os dados e fica com a versão mais recente de cada item.
+- **Configurações > Cópia de segurança:** última cópia, itens que faltam, "Copiar agora", "Restaurar da nuvem" e desligar (que apaga a cópia da nuvem). O Meu Jardim avisa se a cópia ficar parada por três dias.
+- **O que não é:** uso do mesmo jardim em dois celulares ao mesmo tempo, nem lixeira. Excluir uma planta também a exclui da cópia.
+- **Antes de instalar:** rode `supabase/003_copia_do_jardim.sql` no painel do Supabase. Sem isso, a cópia não funciona.
+
 ## Como rodar pela primeira vez
 
 ### 1. Supabase (uma vez só, para a equipe toda)
 
 1. Crie uma conta gratuita em https://supabase.com (não é preciso cartão).
 2. Clique em **New project**. Em **Region**, escolha **South America (São Paulo)**. Anote a senha do banco num lugar seguro.
-3. No menu lateral, abra **SQL Editor**, cole todo o arquivo `supabase/001_perfil.sql` e clique em **Run**.
+3. No menu lateral, abra **SQL Editor**, cole todo o arquivo `supabase/001_perfil.sql` e clique em **Run**. Depois faça o mesmo com `supabase/002_zamigos.sql` e `supabase/003_copia_do_jardim.sql`, nesta ordem.
 4. Em **Project Settings > API**, copie o **Project URL** e a chave **anon public**. Nunca use nem compartilhe a chave **service_role**.
 5. Opcional: em **Authentication > Sign In / Providers > Email**, a opção **Confirm email** vem ligada. Com ela ligada, quem cria a conta recebe um e-mail e só consegue entrar depois de confirmar. Para um grupo pequeno pode ficar ligada.
 
@@ -59,17 +80,23 @@ O passo a passo para gerar o APK assinado e instalar nos celulares está em [DIS
 
 | Pasta | O que tem |
 | --- | --- |
-| `app/src/main/java/br/com/zamypedia/ui/` | Telas (conta, jardim, perfil, configurações, navegação, tema) |
+| `app/src/main/java/br/com/zamypedia/ui/` | Telas (conta, jardim, perfil, zamigos, guia, cópia, configurações, navegação, tema) |
 | `app/src/main/java/br/com/zamypedia/dados/Opcoes.kt` | Listas de opções (luz, solo, sintomas, pragas...) |
 | `app/src/main/java/br/com/zamypedia/dados/local/` | Banco do celular (Room) e sessão |
-| `app/src/main/java/br/com/zamypedia/dados/nuvem/` | Conexão com o Supabase |
+| `app/src/main/java/br/com/zamypedia/dados/nuvem/` | Conexão com o Supabase: conta, Zamigos, cópia de segurança e filas de envio |
 | `app/src/main/java/br/com/zamypedia/lembretes/` | Cálculo dos lembretes e aviso diário |
 | `app/src/main/java/br/com/zamypedia/util/Fotos.kt` | Compressão das fotos |
 | `supabase/` | Scripts SQL para colar no painel do Supabase |
+| `supabase/testes/` | Testes das regras de acesso, num Postgres local. Não rodar no painel |
+| `app/schemas/` | Desenho do banco do celular em cada versão, gerado pelo Room |
 | `ferramentas/` | Script que gera o ícone do app |
 
 ## Segurança e privacidade
 
 - A chave anon fica no app, o que é normal. Quem protege os dados são as regras de segurança (RLS) do banco.
-- Coletamos só e-mail, @ e senha. A senha é guardada criptografada pelo Supabase.
+- O cadastro pede só e-mail, @ e senha. A senha é guardada criptografada pelo Supabase.
+- Quem participa dos Zamigos aceita antes, numa tela que explica o que é enviado: nome, minibio, foto e os itens que marcar para compartilhar. Só seguidores aceitos veem.
+- A cópia de segurança só é acessível pela própria conta. Quem administra o Supabase consegue ver os dados pelo painel, e o app avisa isso.
+- Em Configurações > Privacidade a pessoa apaga o que compartilhou ou a conta inteira.
+- **Moderação:** no painel do Supabase, em **Table Editor**, a equipe pode apagar linhas de `publicacao` e `comentario`. A foto fica em **Storage > zamigos** e é apagada à parte.
 - As fotos não guardam a localização de onde foram tiradas.

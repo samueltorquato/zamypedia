@@ -86,6 +86,9 @@ fun mensagemDeErro(erro: Throwable): String {
             "weak" in texto || ("password" in texto && "at least" in texto) -> "Senha fraca. Use pelo menos 8 caracteres."
             "invalid api key" in texto || erro.statusCode == 401 ->
                 "O Supabase recusou a chave. Confira supabase.chave_publica no local.properties (código ${erro.statusCode})."
+            // Função ou tabela que não existe: faltou rodar um script
+            "pgrst202" in texto || "pgrst205" in texto || "could not find the" in texto ->
+                "Falta preparar o banco: rode supabase/${if ("copia_jardim" in texto) "003_copia_do_jardim" else "002_zamigos"}.sql no painel do Supabase."
             else -> "O Supabase respondeu com erro ${erro.statusCode}: ${erro.error} ${erro.description.orEmpty()}".trim()
         }
     }
@@ -93,7 +96,9 @@ fun mensagemDeErro(erro: Throwable): String {
         // Falha de rede de verdade: sem internet, endereço errado ou servidor fora do ar
         return "Não foi possível falar com o Supabase. Confira a internet e o supabase.url. Detalhe: ${erro.cause?.message ?: erro.message}"
     }
-    if (erro is IllegalStateException && erro.message?.startsWith("Supabase não configurado") == true) {
+    if (erro is IllegalStateException &&
+        (erro.message?.startsWith("Supabase não configurado") == true || erro.message == ENTRAR_DE_NOVO)
+    ) {
         return erro.message!!
     }
     return "Algo deu errado (${erro::class.simpleName}): ${erro.message ?: "sem detalhes"}"
