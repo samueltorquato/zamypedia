@@ -9,9 +9,8 @@ data class DadosPerfil(val nome: String = "", val minibio: String = "", val foto
 /**
  * Guarda o perfil no celular, separado por conta (caso duas pessoas usem o mesmo aparelho).
  *
- * Por enquanto o perfil NÃO vai para a nuvem: só quem usa o celular vê. Quando o perfil
- * público chegar (Fase 2), estes dados passam a ser enviados ao Supabase, e a pessoa
- * precisa saber disso antes (LGPD).
+ * O perfil só vai para a nuvem se a pessoa aceitar participar dos Zamigos (LGPD). Sem isso,
+ * só quem usa o celular vê.
  */
 class PerfilLocal(context: Context) {
     private val prefs = context.getSharedPreferences("perfil", Context.MODE_PRIVATE)
@@ -28,6 +27,26 @@ class PerfilLocal(context: Context) {
             .putString("minibio_$usuarioId", dados.minibio.trim().take(MINIBIO_MAXIMO))
             .putString("foto_$usuarioId", dados.fotoCaminho)
             .apply()
+    }
+
+    // ----- Zamigos -----
+
+    /** A pessoa leu o que os zamigos veem e aceitou participar. Sem isso, nada do perfil vai para a nuvem. */
+    fun participa(usuarioId: String): Boolean = prefs.getBoolean("participa_$usuarioId", false)
+
+    fun definirParticipa(usuarioId: String, valor: Boolean) = prefs.edit().putBoolean("participa_$usuarioId", valor).apply()
+
+    /** Hora da notificação mais nova já vista, para saber quando mostrar a bolinha no sino. */
+    fun ultimaNotificacaoVista(usuarioId: String): Long = prefs.getLong("notificacao_$usuarioId", 0)
+
+    fun definirUltimaNotificacaoVista(usuarioId: String, hora: Long) =
+        prefs.edit().putLong("notificacao_$usuarioId", hora).apply()
+
+    /** Apaga do celular tudo do perfil desta conta. Só ao apagar a conta. */
+    fun apagar(usuarioId: String) {
+        prefs.edit().apply {
+            listOf("nome", "minibio", "foto", "participa", "notificacao").forEach { remove("${it}_$usuarioId") }
+        }.apply()
     }
 
     companion object {

@@ -33,6 +33,9 @@ data class Registro(
     @ColumnInfo(name = "titulo") val titulo: String? = null,
     // Texto livre: outros nutrientes, descrição do tratamento, observações
     @ColumnInfo(name = "texto") val texto: String? = null,
+
+    // Versão 4 do banco: a pessoa escolheu compartilhar com os zamigos. Começa sempre desligado.
+    @ColumnInfo(name = "compartilhado", defaultValue = "0") val compartilhado: Boolean = false,
 ) {
     val data: LocalDate get() = LocalDate.ofEpochDay(dataDia)
     val tipoEnum: TipoRegistro? get() = TipoRegistro.entries.firstOrNull { it.name == tipo }

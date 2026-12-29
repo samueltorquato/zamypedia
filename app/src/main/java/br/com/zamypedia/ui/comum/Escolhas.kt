@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +25,24 @@ fun TituloSecao(titulo: String, dica: String? = null) {
     Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
     if (dica != null) {
         Text(dica, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Chave "Compartilhar com zamigos". Começa sempre desligada: a pessoa escolhe, item por item. */
+@Composable
+fun ChaveCompartilhar(ligada: Boolean, explicacao: String, aoMudar: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text("👥 Compartilhar com zamigos")
+            Text(explicacao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (ligada) {
+                Text(
+                    "Confira se a foto não mostra pessoas, endereço ou algo da casa que você não quer mostrar.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Switch(checked = ligada, onCheckedChange = aoMudar)
     }
 }
 

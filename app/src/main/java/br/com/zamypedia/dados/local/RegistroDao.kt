@@ -43,4 +43,12 @@ interface RegistroDao {
 
     @Upsert
     suspend fun salvar(registro: Registro)
+
+    /** Usado ao sair dos Zamigos: nada mais fica marcado como compartilhado. */
+    @Query("UPDATE registro SET compartilhado = 0 WHERE planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
+    suspend fun descompartilharTudo(donoId: String)
+
+    /** Apaga de verdade os registros da pessoa. Só ao apagar a conta, e antes de apagar as plantas. */
+    @Query("DELETE FROM registro WHERE planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
+    suspend fun apagarTudoDoDono(donoId: String)
 }

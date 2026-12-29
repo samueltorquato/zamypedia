@@ -25,4 +25,16 @@ interface PlantaJardimDao {
     /** Insere uma planta nova ou substitui a existente com o mesmo id. */
     @Upsert
     suspend fun salvar(planta: PlantaJardim)
+
+    /** Usado ao sair dos Zamigos: nada mais fica marcado como compartilhado. */
+    @Query("UPDATE planta_jardim SET compartilhado = 0 WHERE dono_id = :donoId")
+    suspend fun descompartilharTudo(donoId: String)
+
+    /** Todas as plantas da pessoa, inclusive as excluídas. Usado ao apagar a conta. */
+    @Query("SELECT * FROM planta_jardim WHERE dono_id = :donoId")
+    suspend fun listarTudoDoDono(donoId: String): List<PlantaJardim>
+
+    /** Apaga de verdade as plantas da pessoa. Só ao apagar a conta. */
+    @Query("DELETE FROM planta_jardim WHERE dono_id = :donoId")
+    suspend fun apagarTudoDoDono(donoId: String)
 }

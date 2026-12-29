@@ -9,17 +9,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** O banco de dados que fica dentro do celular. É a "fonte da verdade" do app. */
-@Database(entities = [PlantaJardim::class, Registro::class], version = 3, exportSchema = true)
+@Database(entities = [PlantaJardim::class, Registro::class, EnvioPendente::class, PublicacaoRecebida::class], version = 4, exportSchema = true)
 abstract class BancoLocal : RoomDatabase() {
     abstract fun plantaJardimDao(): PlantaJardimDao
     abstract fun registroDao(): RegistroDao
+    abstract fun zamigosDao(): ZamigosDao
 
     companion object {
         fun criar(context: Context): BancoLocal =
             // O nome do arquivo continua "zamypedia.db" mesmo com o app renomeado,
             // senão o Android criaria um banco novo e vazio.
             Room.databaseBuilder(context, BancoLocal::class.java, "zamypedia.db")
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3)
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_3, MIGRACAO_3_4)
                 .build()
 
         /**
@@ -40,6 +41,28 @@ abstract class BancoLocal : RoomDatabase() {
                         "`pendente_envio` INTEGER NOT NULL, PRIMARY KEY(`id`))"
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_registro_planta_id` ON `registro` (`planta_id`)")
+            }
+        }
+
+        /**
+         * Versão 3 para 4 (quarta entrega, Zamigos): marca de compartilhado nas plantas e nos registros,
+         * a fila de envio e a cópia das publicações recebidas. Nada do que já existe muda.
+         */
+        val MIGRACAO_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("planta_jardim", "registro")
+                    .forEach { db.execSQL("ALTER TABLE `$it` ADD COLUMN `compartilhado` INTEGER NOT NULL DEFAULT 0") }
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `envio_pendente` (" +
+                        "`id` TEXT NOT NULL, `dono_id` TEXT NOT NULL, `pedido_em` INTEGER NOT NULL, PRIMARY KEY(`id`, `dono_id`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `publicacao_recebida` (" +
+                        "`id` TEXT NOT NULL, `dono_id` TEXT NOT NULL, `autor_id` TEXT NOT NULL, `autor_arroba` TEXT NOT NULL, " +
+                        "`autor_nome` TEXT, `autor_foto` TEXT, `tipo` TEXT NOT NULL, `nome_planta` TEXT NOT NULL, " +
+                        "`data` INTEGER NOT NULL, `foto` TEXT, `criado_em` INTEGER NOT NULL, `curtidas` INTEGER NOT NULL, " +
+                        "`curti` INTEGER NOT NULL, `comentarios` INTEGER NOT NULL, PRIMARY KEY(`id`, `dono_id`))"
+                )
             }
         }
 

@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 /** Gravar, apagar e listar os registros da aba Cuidados. Tudo fica no celular. */
-class RegistrosRepositorio(private val dao: RegistroDao) {
+class RegistrosRepositorio(private val dao: RegistroDao, private val fila: FilaDeEnvio) {
 
     fun daPlanta(plantaId: String): Flow<List<Registro>> = dao.observarDaPlanta(plantaId)
 
@@ -31,11 +31,13 @@ class RegistrosRepositorio(private val dao: RegistroDao) {
         titulo: String? = null,
         texto: String? = null,
         fotoCaminho: String? = null,
+        compartilhado: Boolean = false,
     ) {
         val agora = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
         dao.salvar(
             Registro(
-                id = UUID.randomUUID().toString(),
+                id = id,
                 plantaId = plantaId,
                 tipo = tipo.name,
                 dataDia = data.toEpochDay(),
@@ -45,8 +47,17 @@ class RegistrosRepositorio(private val dao: RegistroDao) {
                 opcoes = Opcoes.juntar(opcoes),
                 titulo = titulo?.trim()?.ifBlank { null },
                 texto = texto?.trim()?.ifBlank { null },
+                compartilhado = compartilhado,
             )
         )
+        if (compartilhado) fila.pedirEnvio(id)
+    }
+
+    /** Passa a compartilhar um registro com os zamigos, ou tira a cópia dele da nuvem. */
+    suspend fun compartilhar(id: String, valor: Boolean) {
+        val registro = dao.buscarPorId(id) ?: return
+        dao.salvar(registro.copy(compartilhado = valor, alteradoEm = System.currentTimeMillis()))
+        fila.pedirEnvio(id)
     }
 
     /**
@@ -59,10 +70,15 @@ class RegistrosRepositorio(private val dao: RegistroDao) {
         dao.salvar(
             registro.copy(apagado = true, fotoCaminho = null, alteradoEm = System.currentTimeMillis(), pendenteEnvio = true)
         )
+        if (registro.compartilhado) fila.pedirEnvio(id)
     }
 
-    /** Quando a planta é excluída, apaga as fotos dos registros dela. */
-    suspend fun apagarFotosDaPlanta(plantaId: String) {
+    /**
+     * Quando a planta é excluída, apaga as fotos dos registros dela e tira da nuvem os que foram compartilhados.
+     * Chame depois de excluir a planta: o envio confere se ela ainda existe.
+     */
+    suspend fun limparDaPlantaExcluida(plantaId: String) {
+        dao.listarDaPlanta(plantaId).filter { it.compartilhado }.forEach { fila.pedirEnvio(it.id) }
         dao.listarDaPlanta(plantaId).filter { it.fotoCaminho != null }.forEach { r ->
             Fotos.apagar(r.fotoCaminho)
             dao.salvar(r.copy(fotoCaminho = null, alteradoEm = System.currentTimeMillis(), pendenteEnvio = true))

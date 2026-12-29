@@ -1,0 +1,316 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "b40ac151152a1024e8a5aca944f4ceca",
+    "entities": [
+      {
+        "tableName": "planta_jardim",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `dono_id` TEXT NOT NULL, `nome_popular` TEXT NOT NULL, `nome_cientifico` TEXT, `vinculo` TEXT NOT NULL, `foto_caminho` TEXT, `criado_em` INTEGER NOT NULL, `alterado_em` INTEGER NOT NULL, `apagado` INTEGER NOT NULL, `pendente_envio` INTEGER NOT NULL, `reino` TEXT, `filo` TEXT, `classe` TEXT, `ordem` TEXT, `familia` TEXT, `subfamilia` TEXT, `genero` TEXT, `especie` TEXT, `luz` TEXT, `tipo_vaso` TEXT, `drenagem` TEXT, `solo` TEXT, `cobertura` TEXT, `anotacoes` TEXT, `desde_ano` INTEGER, `desde_mes` INTEGER, `desde_dia` INTEGER, `morte_ano` INTEGER, `morte_mes` INTEGER, `morte_dia` INTEGER, `motivo_morte` TEXT, `floracao` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "donoId",
+            "columnName": "dono_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomePopular",
+            "columnName": "nome_popular",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomeCientifico",
+            "columnName": "nome_cientifico",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "vinculo",
+            "columnName": "vinculo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fotoCaminho",
+            "columnName": "foto_caminho",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alteradoEm",
+            "columnName": "alterado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "apagado",
+            "columnName": "apagado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendenteEnvio",
+            "columnName": "pendente_envio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reino",
+            "columnName": "reino",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "filo",
+            "columnName": "filo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "classe",
+            "columnName": "classe",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ordem",
+            "columnName": "ordem",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "familia",
+            "columnName": "familia",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "subfamilia",
+            "columnName": "subfamilia",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "genero",
+            "columnName": "genero",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "especie",
+            "columnName": "especie",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "luz",
+            "columnName": "luz",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tipoVaso",
+            "columnName": "tipo_vaso",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "drenagem",
+            "columnName": "drenagem",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "solo",
+            "columnName": "solo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "cobertura",
+            "columnName": "cobertura",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "anotacoes",
+            "columnName": "anotacoes",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "desdeAno",
+            "columnName": "desde_ano",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "desdeMes",
+            "columnName": "desde_mes",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "desdeDia",
+            "columnName": "desde_dia",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "morteAno",
+            "columnName": "morte_ano",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "morteMes",
+            "columnName": "morte_mes",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "morteDia",
+            "columnName": "morte_dia",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "motivoMorte",
+            "columnName": "motivo_morte",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "floracao",
+            "columnName": "floracao",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "registro",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `planta_id` TEXT NOT NULL, `tipo` TEXT NOT NULL, `data` INTEGER NOT NULL, `criado_em` INTEGER NOT NULL, `alterado_em` INTEGER NOT NULL, `apagado` INTEGER NOT NULL, `pendente_envio` INTEGER NOT NULL, `foto_caminho` TEXT, `opcoes` TEXT, `titulo` TEXT, `texto` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantaId",
+            "columnName": "planta_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataDia",
+            "columnName": "data",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "criadoEm",
+            "columnName": "criado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alteradoEm",
+            "columnName": "alterado_em",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "apagado",
+            "columnName": "apagado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pendenteEnvio",
+            "columnName": "pendente_envio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fotoCaminho",
+            "columnName": "foto_caminho",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "opcoes",
+            "columnName": "opcoes",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "titulo",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "texto",
+            "columnName": "texto",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_registro_planta_id",
+            "unique": false,
+            "columnNames": [
+              "planta_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_registro_planta_id` ON `${TABLE_NAME}` (`planta_id`)"
+          }
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b40ac151152a1024e8a5aca944f4ceca')"
+    ]
+  }
+}

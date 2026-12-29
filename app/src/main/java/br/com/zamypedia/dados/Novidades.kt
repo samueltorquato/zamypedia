@@ -13,12 +13,14 @@ object Novidades {
         Novidade(
             "0.4.0",
             listOf(
+                "Zamigos: siga outras pessoas, veja as atualizações delas na Linha do tempo, curta e comente.",
+                "Você escolhe o que compartilhar, item por item, e quem pode ver.",
                 "Perfil: suas atualizações aparecem embaixo do plantômetro.",
                 "Guia de problemas: causas prováveis e o que fazer para cada sintoma.",
                 "Como tratei: escolha o título na lista de doenças e pragas.",
                 "Floração: nova opção \"Está florindo\".",
                 "Plantas que morreram não geram mais lembretes.",
-                "Configurações organizadas em seções, com esta tela de avisos.",
+                "Configurações organizadas em seções, com avisos e privacidade.",
             ),
         ),
         Novidade(

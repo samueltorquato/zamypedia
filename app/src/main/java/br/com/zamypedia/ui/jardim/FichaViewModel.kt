@@ -60,6 +60,8 @@ class FichaViewModel(
     private val jardim: JardimRepositorio,
     private val registrosRepo: RegistrosRepositorio,
     private val plantaId: String,
+    /** A pessoa participa dos Zamigos. Sem isso, as opções de compartilhar nem aparecem. */
+    val podeCompartilhar: Boolean,
 ) : ViewModel() {
 
     val planta: StateFlow<PlantaJardim?> = jardim.planta(plantaId)
@@ -173,12 +175,13 @@ class FichaViewModel(
         opcoes: Collection<String>,
         titulo: String?,
         texto: String?,
+        compartilhado: Boolean,
     ) {
         // A foto passa a pertencer ao registro: não deve mais ser apagada ao fechar a janela
         val foto = fotoRegistro
         fotoRegistro = null
         viewModelScope.launch {
-            registrosRepo.registrar(plantaId, tipo, data, opcoes, titulo, texto, foto)
+            registrosRepo.registrar(plantaId, tipo, data, opcoes, titulo, texto, foto, compartilhado)
             when (tipo) {
                 // Anotar uma floração deixa a situação como "já floresceu", se ainda não estava marcada
                 TipoRegistro.FLORACAO -> jardim.alterar(plantaId) {
@@ -193,12 +196,14 @@ class FichaViewModel(
         }
     }
 
+    fun compartilharRegistro(id: String, valor: Boolean) = viewModelScope.launch { registrosRepo.compartilhar(id, valor) }
+
     fun apagarRegistro(id: String) = viewModelScope.launch { registrosRepo.apagar(id) }
 
     /** Exclui a planta, a foto dela e as fotos dos registros. */
     fun excluirPlanta(aoTerminar: () -> Unit) = viewModelScope.launch {
-        registrosRepo.apagarFotosDaPlanta(plantaId)
         jardim.excluir(plantaId)
+        registrosRepo.limparDaPlantaExcluida(plantaId)
         aoTerminar()
     }
 

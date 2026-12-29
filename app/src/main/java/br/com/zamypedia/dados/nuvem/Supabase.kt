@@ -6,13 +6,14 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 
 /**
  * Cria a conexão com o Supabase.
  *
  * O endereço e a chave vêm do local.properties (ver local.properties.exemplo).
  * A chave usada é a "anon public": pode ficar no app porque quem protege os dados
- * são as regras de segurança (RLS) criadas pelo script supabase/001_perfil.sql.
+ * são as regras de segurança (RLS) criadas pelos scripts da pasta supabase.
  */
 object Supabase {
     fun criarCliente(): SupabaseClient {
@@ -27,6 +28,7 @@ object Supabase {
         return createSupabaseClient(supabaseUrl = url, supabaseKey = chave) {
             install(Auth)
             install(Postgrest)
+            install(Storage) // fotos compartilhadas com os zamigos
         }
     }
 }

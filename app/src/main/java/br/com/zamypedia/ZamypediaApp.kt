@@ -2,6 +2,7 @@
 package br.com.zamypedia
 
 import android.app.Application
+import br.com.zamypedia.dados.FilaDeEnvio
 import br.com.zamypedia.dados.JardimRepositorio
 import br.com.zamypedia.dados.RegistrosRepositorio
 import br.com.zamypedia.dados.local.BancoLocal
@@ -9,7 +10,9 @@ import br.com.zamypedia.dados.local.PerfilLocal
 import br.com.zamypedia.dados.local.PreferenciasJardim
 import br.com.zamypedia.dados.local.SessaoLocal
 import br.com.zamypedia.dados.nuvem.ContaRepositorio
+import br.com.zamypedia.dados.nuvem.EnvioWorker
 import br.com.zamypedia.dados.nuvem.Supabase
+import br.com.zamypedia.dados.nuvem.ZamigosRepositorio
 import br.com.zamypedia.lembretes.AvisoDiarioWorker
 import br.com.zamypedia.lembretes.PreferenciasLembretes
 
@@ -22,7 +25,12 @@ class ZamypediaApp : Application() {
         private set
     // Criada só quando a primeira tela de conta precisar. Se o local.properties não tiver
     // o endereço do Supabase, o erro aparece na tela de login em vez de fechar o app.
-    val conta: ContaRepositorio by lazy { ContaRepositorio(Supabase.criarCliente(), sessao) }
+    private val supabase by lazy { Supabase.criarCliente() }
+    val conta: ContaRepositorio by lazy { ContaRepositorio(supabase, sessao) }
+    val zamigos: ZamigosRepositorio by lazy { ZamigosRepositorio(this, supabase, sessao, perfil, banco) }
+    private lateinit var banco: BancoLocal
+    lateinit var fila: FilaDeEnvio
+        private set
     lateinit var jardim: JardimRepositorio
         private set
     lateinit var registros: RegistrosRepositorio
@@ -34,13 +42,17 @@ class ZamypediaApp : Application() {
     lateinit var perfil: PerfilLocal
         private set
 
+    /** Publicações dos zamigos guardadas no celular. Lê só o banco local, então funciona sem internet. */
+    fun linhaDoTempo(donoId: String) = banco.zamigosDao().observarRecebidas(donoId)
+
     override fun onCreate() {
         super.onCreate()
         sessao = SessaoLocal(this)
         // Um único banco para o app inteiro
-        val banco = BancoLocal.criar(this)
-        jardim = JardimRepositorio(banco.plantaJardimDao())
-        registros = RegistrosRepositorio(banco.registroDao())
+        banco = BancoLocal.criar(this)
+        fila = FilaDeEnvio(this, banco.zamigosDao(), sessao)
+        jardim = JardimRepositorio(banco.plantaJardimDao(), fila)
+        registros = RegistrosRepositorio(banco.registroDao(), fila)
         preferenciasLembretes = PreferenciasLembretes(this)
         preferenciasJardim = PreferenciasJardim(this)
         perfil = PerfilLocal(this)
@@ -48,5 +60,8 @@ class ZamypediaApp : Application() {
         // Garante que o aviso diário esteja agendado. Se já estiver, nada muda.
         AvisoDiarioWorker.criarCanal(this)
         AvisoDiarioWorker.agendar(this, preferenciasLembretes.hora)
+
+        // Se ficou algo na fila dos Zamigos, tenta enviar de novo
+        if (sessao.usuarioId?.let(perfil::participa) == true) EnvioWorker.agendar(this)
     }
 }

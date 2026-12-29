@@ -53,6 +53,7 @@ import br.com.zamypedia.dados.local.Registro
 import br.com.zamypedia.dados.local.TipoRegistro
 import br.com.zamypedia.ui.comum.AcoesFoto
 import br.com.zamypedia.ui.comum.BotoesFoto
+import br.com.zamypedia.ui.comum.ChaveCompartilhar
 import br.com.zamypedia.ui.comum.EscolhaMultipla
 import br.com.zamypedia.ui.comum.EscolhaUnica
 import br.com.zamypedia.ui.comum.TituloSecao
@@ -181,6 +182,7 @@ private fun DialogoRegistro(
     var texto by remember { mutableStateOf("") }
     var erro by remember { mutableStateOf<String?>(null) }
     var verTodosTitulos by remember { mutableStateOf(false) }
+    var compartilhar by remember { mutableStateOf(false) }
     var verGuia by remember { mutableStateOf(false) }
 
     // Põe uma doença ou praga no título. Se já houver algo escrito, junta com vírgula.
@@ -308,6 +310,12 @@ private fun DialogoRegistro(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                if (vm.podeCompartilhar) {
+                    ChaveCompartilhar(compartilhar, "Vão a ação, a data, o nome da planta e a foto. O resto fica só com você.") {
+                        compartilhar = it
+                    }
+                }
+
                 (erro ?: vm.mensagem)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -320,7 +328,7 @@ private fun DialogoRegistro(
                     } else {
                         // Guarda as opções na mesma ordem da lista, e não na ordem em que foram tocadas
                         val opcoes = campos.opcoes.filter { it in marcadas }
-                        vm.adicionarRegistro(tipo, data, opcoes, titulo, texto)
+                        vm.adicionarRegistro(tipo, data, opcoes, titulo, texto, compartilhar)
                         vm.limparMensagem()
                         aoFechar()
                     }
@@ -373,7 +381,14 @@ private fun LinhaRegistro(r: Registro, vm: FichaViewModel) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        TextButton(onClick = { confirmar = true }) { Text("Apagar") }
+        Column(horizontalAlignment = Alignment.End) {
+            TextButton(onClick = { confirmar = true }) { Text("Apagar") }
+            if (vm.podeCompartilhar) {
+                TextButton(onClick = { vm.compartilharRegistro(r.id, !r.compartilhado) }) {
+                    Text(if (r.compartilhado) "👥 Parar de compartilhar" else "Compartilhar", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
     }
 
     if (confirmar) {

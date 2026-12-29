@@ -37,7 +37,7 @@ Se a chave se perder, ninguém consegue atualizar: a pessoa teria que desinstala
 3. Escolha o `zamypedia.jks`, digite as senhas e o alias `zamypedia`. Clique em **Next**.
 4. Escolha **release** e clique em **Create**.
 5. Quando terminar, clique em **locate** no aviso do canto da tela. O arquivo é `app\release\app-release.apk`.
-6. Renomeie o arquivo para algo como `zamiopedia-0.3.0.apk` (o número está em `versionName`, no `app/build.gradle.kts`).
+6. Renomeie o arquivo para algo como `zamiopedia-0.4.0.apk` (o número está em `versionName`, no `app/build.gradle.kts`).
 
 ## 3. Mandar e instalar
 

@@ -37,7 +37,9 @@ import br.com.zamypedia.ui.conta.TelaCriarConta
 import br.com.zamypedia.ui.conta.TelaEntrar
 import br.com.zamypedia.ui.configuracoes.TelaAvisos
 import br.com.zamypedia.ui.configuracoes.TelaConfiguracoes
+import br.com.zamypedia.ui.configuracoes.PrivacidadeViewModel
 import br.com.zamypedia.ui.configuracoes.TelaLembretes
+import br.com.zamypedia.ui.configuracoes.TelaPrivacidade
 import br.com.zamypedia.ui.guia.TelaGuia
 import br.com.zamypedia.ui.jardim.EdicaoPlantaViewModel
 import br.com.zamypedia.ui.jardim.FichaViewModel
@@ -48,6 +50,15 @@ import br.com.zamypedia.ui.jardim.TelaPlanta
 import br.com.zamypedia.ui.perfil.AlterarPerfilViewModel
 import br.com.zamypedia.ui.perfil.TelaAlterarPerfil
 import br.com.zamypedia.ui.perfil.TelaPerfil
+import br.com.zamypedia.ui.zamigos.ComentariosViewModel
+import br.com.zamypedia.ui.zamigos.LinhaDoTempoViewModel
+import br.com.zamypedia.ui.zamigos.NotificacoesViewModel
+import br.com.zamypedia.ui.zamigos.TelaComentarios
+import br.com.zamypedia.ui.zamigos.TelaLinhaDoTempo
+import br.com.zamypedia.ui.zamigos.TelaNotificacoes
+import br.com.zamypedia.ui.zamigos.TelaZamigos
+import br.com.zamypedia.ui.zamigos.ZamigosViewModel
+import br.com.zamypedia.ui.zamigos.tentar
 import kotlinx.coroutines.launch
 
 /** Nomes das telas (rotas). */
@@ -66,6 +77,10 @@ private object Rotas {
     const val LEMBRETES = "lembretes"
     const val AVISOS = "avisos"
     const val GUIA = "guia"
+    const val PRIVACIDADE = "privacidade"
+    const val NOTIFICACOES = "notificacoes"
+    const val ZAMIGOS = "zamigos"
+    const val COMENTARIOS = "comentarios/{id}"
 }
 
 /** As quatro abas da barra inferior, com os emojis pedidos no documento de requisitos. */
@@ -124,7 +139,7 @@ fun Navegacao(app: ZamypediaApp) {
             composable(Rotas.ADICIONAR) {
                 val donoId = app.sessao.usuarioId ?: return@composable
                 val vm: EdicaoPlantaViewModel = viewModel(
-                    factory = viewModelFactory { initializer { EdicaoPlantaViewModel(app.jardim, donoId, null) } },
+                    factory = viewModelFactory { initializer { EdicaoPlantaViewModel(app.jardim, donoId, null, app.perfil.participa(donoId)) } },
                 )
                 TelaAdicionarPlanta(vm, aoTerminar = { nav.popBackStack() })
             }
@@ -133,7 +148,7 @@ fun Navegacao(app: ZamypediaApp) {
                 val donoId = app.sessao.usuarioId ?: return@composable
                 val id = entrada.arguments?.getString("id") ?: return@composable
                 val vm: EdicaoPlantaViewModel = viewModel(
-                    factory = viewModelFactory { initializer { EdicaoPlantaViewModel(app.jardim, donoId, id) } },
+                    factory = viewModelFactory { initializer { EdicaoPlantaViewModel(app.jardim, donoId, id, app.perfil.participa(donoId)) } },
                 )
                 TelaAdicionarPlanta(vm, aoTerminar = { nav.popBackStack() })
             }
@@ -141,7 +156,11 @@ fun Navegacao(app: ZamypediaApp) {
             composable(Rotas.PLANTA, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entrada ->
                 val id = entrada.arguments?.getString("id") ?: return@composable
                 val vm: FichaViewModel = viewModel(
-                    factory = viewModelFactory { initializer { FichaViewModel(app.jardim, app.registros, id) } },
+                    factory = viewModelFactory {
+                        initializer {
+                            FichaViewModel(app.jardim, app.registros, id, app.sessao.usuarioId?.let(app.perfil::participa) == true)
+                        }
+                    },
                 )
                 TelaPlanta(
                     vm,
@@ -159,11 +178,21 @@ fun Navegacao(app: ZamypediaApp) {
                 val feed = remember(plantas, registros) { Feed.montar(plantas, registros) }
                 // Lido de novo cada vez que a aba aparece, por exemplo ao voltar de Alterar perfil
                 val dados = remember(donoId) { app.perfil.ler(donoId) }
+                val participa = remember(donoId) { app.perfil.participa(donoId) }
+                val relacoes = if (participa) app.zamigos.relacoes.collectAsState().value else null
+                val minhas = if (participa) app.zamigos.minhas.collectAsState().value else emptyMap()
+                // Sem internet, o perfil aparece normalmente, só sem os números da nuvem
+                LaunchedEffect(donoId) { if (participa) tentar { app.zamigos.atualizarPerfil() } }
                 TelaPerfil(
                     dados,
                     app.sessao.arroba.orEmpty(),
                     plantas,
                     feed,
+                    participa,
+                    relacoes,
+                    minhas,
+                    aoAbrirZamigos = { nav.navigate(Rotas.ZAMIGOS) },
+                    aoAbrirComentarios = { id -> nav.navigate("comentarios/$id") },
                     aoAbrirConfiguracoes = { nav.navigate(Rotas.CONFIGURACOES) },
                     aoAbrirPlanta = { id -> nav.navigate("planta/$id") },
                 )
@@ -172,7 +201,7 @@ fun Navegacao(app: ZamypediaApp) {
             composable(Rotas.ALTERAR_PERFIL) {
                 val donoId = app.sessao.usuarioId ?: return@composable
                 val vm: AlterarPerfilViewModel = viewModel(
-                    factory = viewModelFactory { initializer { AlterarPerfilViewModel(app.perfil, donoId) } },
+                    factory = viewModelFactory { initializer { AlterarPerfilViewModel(app.perfil, donoId, app.fila) } },
                 )
                 TelaAlterarPerfil(vm, app.sessao.arroba.orEmpty(), aoTerminar = { nav.popBackStack() })
             }
@@ -184,8 +213,11 @@ fun Navegacao(app: ZamypediaApp) {
                     aoAlterarPerfil = { nav.navigate(Rotas.ALTERAR_PERFIL) },
                     aoAbrirLembretes = { nav.navigate(Rotas.LEMBRETES) },
                     aoAbrirAvisos = { nav.navigate(Rotas.AVISOS) },
+                    aoAbrirPrivacidade = { nav.navigate(Rotas.PRIVACIDADE) },
                     aoSair = {
                         escopo.launch {
+                            // As publicações dos zamigos não ficam no celular depois de sair
+                            app.sessao.usuarioId?.let { id -> tentar { app.zamigos.esquecerZamigos(id) } }
                             app.conta.sair()
                             nav.navigate(Rotas.ENTRAR) { popUpTo(nav.graph.id) { inclusive = true } }
                         }
@@ -202,7 +234,47 @@ fun Navegacao(app: ZamypediaApp) {
             composable(Rotas.GUIA) { TelaGuia(aoVoltar = { nav.popBackStack() }) }
 
             composable(Rotas.LINHA_DO_TEMPO) {
-                TelaEmBreve("📋", "Linha do tempo", "Aqui vão aparecer as atualizações dos seus zamigos. As suas já estão no Perfil.")
+                val donoId = app.sessao.usuarioId ?: return@composable
+                val vm: LinhaDoTempoViewModel = viewModel(
+                    factory = viewModelFactory { initializer { LinhaDoTempoViewModel(app, donoId) } },
+                )
+                TelaLinhaDoTempo(
+                    vm,
+                    aoAbrirNotificacoes = { nav.navigate(Rotas.NOTIFICACOES) },
+                    aoAbrirZamigos = { nav.navigate(Rotas.ZAMIGOS) },
+                    aoAbrirComentarios = { id -> nav.navigate("comentarios/$id") },
+                )
+            }
+
+            composable(Rotas.NOTIFICACOES) {
+                val donoId = app.sessao.usuarioId ?: return@composable
+                val vm: NotificacoesViewModel = viewModel(
+                    factory = viewModelFactory { initializer { NotificacoesViewModel(app, donoId) } },
+                )
+                TelaNotificacoes(vm, aoVoltar = { nav.popBackStack() }, aoAbrirComentarios = { id -> nav.navigate("comentarios/$id") })
+            }
+
+            composable(Rotas.ZAMIGOS) {
+                val vm: ZamigosViewModel = viewModel(factory = viewModelFactory { initializer { ZamigosViewModel(app) } })
+                TelaZamigos(vm, aoVoltar = { nav.popBackStack() })
+            }
+
+            composable(Rotas.COMENTARIOS, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entrada ->
+                val id = entrada.arguments?.getString("id") ?: return@composable
+                val vm: ComentariosViewModel = viewModel(factory = viewModelFactory { initializer { ComentariosViewModel(app, id) } })
+                TelaComentarios(vm, aoVoltar = { nav.popBackStack() })
+            }
+
+            composable(Rotas.PRIVACIDADE) {
+                val donoId = app.sessao.usuarioId ?: return@composable
+                val vm: PrivacidadeViewModel = viewModel(
+                    factory = viewModelFactory { initializer { PrivacidadeViewModel(app, donoId) } },
+                )
+                TelaPrivacidade(
+                    vm,
+                    aoVoltar = { nav.popBackStack() },
+                    aoApagarConta = { nav.navigate(Rotas.ENTRAR) { popUpTo(nav.graph.id) { inclusive = true } } },
+                )
             }
 
             composable(Rotas.OS_JARDINS) {

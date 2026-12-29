@@ -34,6 +34,8 @@ import br.com.zamypedia.dados.Atualizacao
 import br.com.zamypedia.dados.local.DadosPerfil
 import br.com.zamypedia.dados.local.PlantaJardim
 import br.com.zamypedia.dados.local.Vinculo
+import br.com.zamypedia.dados.nuvem.PublicacaoNuvem
+import br.com.zamypedia.dados.nuvem.Relacao
 import coil.compose.AsyncImage
 import java.io.File
 
@@ -48,6 +50,12 @@ fun TelaPerfil(
     arroba: String,
     plantas: List<PlantaJardim>,
     feed: List<Atualizacao>,
+    // Zamigos: null em [relacoes] quando a pessoa participa, mas ainda não deu para carregar
+    participa: Boolean,
+    relacoes: List<Relacao>?,
+    minhasNaNuvem: Map<String, PublicacaoNuvem>,
+    aoAbrirZamigos: () -> Unit,
+    aoAbrirComentarios: (String) -> Unit,
     aoAbrirConfiguracoes: () -> Unit,
     aoAbrirPlanta: (String) -> Unit,
 ) {
@@ -67,6 +75,15 @@ fun TelaPerfil(
                     }
                     Spacer(Modifier.height(20.dp))
                     Plantometro(plantas)
+                    if (participa) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            val seguidores = relacoes?.count { it.meSegue && it.aceito }
+                            val seguindo = relacoes?.count { !it.meSegue && it.aceito }
+                            TextButton(onClick = aoAbrirZamigos) { Text("${seguidores ?: "–"} ${if (seguidores == 1) "seguidor" else "seguidores"}") }
+                            TextButton(onClick = aoAbrirZamigos) { Text("${seguindo ?: "–"} seguindo") }
+                        }
+                    }
                     Spacer(Modifier.height(20.dp))
                 }
             }
@@ -86,6 +103,9 @@ fun TelaPerfil(
                     nome = dados.nome.ifBlank { "@$arroba" },
                     fotoPerfil = dados.fotoCaminho,
                     aoTocar = { aoAbrirPlanta(atualizacao.plantaId) },
+                    // Só o que foi compartilhado e já chegou à nuvem tem curtidas e comentários
+                    naNuvem = minhasNaNuvem[atualizacao.idNuvem],
+                    aoAbrirComentarios = { aoAbrirComentarios(atualizacao.idNuvem) },
                 )
             }
         }

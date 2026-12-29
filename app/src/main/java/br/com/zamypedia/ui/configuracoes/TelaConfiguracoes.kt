@@ -33,6 +33,7 @@ fun TelaConfiguracoes(
     aoAlterarPerfil: () -> Unit,
     aoAbrirLembretes: () -> Unit,
     aoAbrirAvisos: () -> Unit,
+    aoAbrirPrivacidade: () -> Unit,
     aoSair: () -> Unit,
 ) {
     Scaffold(topBar = {
@@ -54,6 +55,8 @@ fun TelaConfiguracoes(
                 Secao("Lembretes", "Quais cuidados avisar e o horário do aviso diário.", aoAbrirLembretes)
                 HorizontalDivider()
                 Secao("Avisos", "Atualizações sobre novos recursos.", aoAbrirAvisos)
+                HorizontalDivider()
+                Secao("Privacidade", "Deixar os Zamigos ou apagar a conta.", aoAbrirPrivacidade)
             }
 
             Spacer(Modifier.height(24.dp))
@@ -71,7 +74,7 @@ private fun Secao(titulo: String, explicacao: String, aoTocar: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMedium)
             Text(explicacao, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

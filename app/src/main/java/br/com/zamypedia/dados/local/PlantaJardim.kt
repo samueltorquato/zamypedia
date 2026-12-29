@@ -61,6 +61,9 @@ data class PlantaJardim(
 
     // ----- Aba Cuidados: situação de floração. ESTA_FLORINDO, ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
     @ColumnInfo(name = "floracao") val floracao: String? = null,
+
+    // Versão 4 do banco: a pessoa escolheu compartilhar com os zamigos. Começa sempre desligado.
+    @ColumnInfo(name = "compartilhado", defaultValue = "0") val compartilhado: Boolean = false,
 ) {
     val vinculoEnum: Vinculo get() = Vinculo.deTexto(vinculo)
     val floracaoEnum: Floracao? get() = Floracao.entries.firstOrNull { it.name == floracao }
