@@ -1,0 +1,63 @@
+// Arquivo: app/src/main/java/br/com/zamypedia/dados/Feed.kt
+package br.com.zamypedia.dados
+
+import br.com.zamypedia.dados.local.PlantaJardim
+import br.com.zamypedia.dados.local.Registro
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Uma atualização do feed: "Reguei", a planta, a data e a foto (se houver). */
+data class Atualizacao(
+    val id: String,
+    val plantaId: String,
+    val nomePlanta: String,
+    val acao: String,
+    val data: LocalDate,
+    val fotoCaminho: String?,
+    // Hora em que foi anotada, para desempatar atualizações do mesmo dia
+    val criadoEm: Long,
+)
+
+/**
+ * Monta o feed a partir do que já está no banco: cada registro da aba Cuidados
+ * e a data em que cada planta foi adicionada. Nada novo é guardado.
+ */
+object Feed {
+    fun montar(
+        plantas: List<PlantaJardim>,
+        registros: List<Registro>,
+        fuso: ZoneId = ZoneId.systemDefault(),
+    ): List<Atualizacao> {
+        val porId = plantas.associateBy { it.id }
+
+        val adicoes = plantas.map { p ->
+            Atualizacao(
+                id = "planta-${p.id}",
+                plantaId = p.id,
+                nomePlanta = p.nomePopular,
+                acao = "🌿 Adicionei ao meu jardim",
+                data = Instant.ofEpochMilli(p.criadoEm).atZone(fuso).toLocalDate(),
+                fotoCaminho = p.fotoCaminho,
+                criadoEm = p.criadoEm,
+            )
+        }
+        val cuidados = registros.mapNotNull { r ->
+            val planta = porId[r.plantaId] ?: return@mapNotNull null
+            val tipo = r.tipoEnum ?: return@mapNotNull null
+            Atualizacao(
+                id = r.id,
+                plantaId = planta.id,
+                nomePlanta = planta.nomePopular,
+                acao = "${tipo.emoji} ${tipo.feito}",
+                data = r.data,
+                // Sem foto no registro, mostra a foto da planta
+                fotoCaminho = r.fotoCaminho ?: planta.fotoCaminho,
+                criadoEm = r.criadoEm,
+            )
+        }
+        return (adicoes + cuidados).sortedWith(
+            compareByDescending<Atualizacao> { it.data }.thenByDescending { it.criadoEm }
+        )
+    }
+}

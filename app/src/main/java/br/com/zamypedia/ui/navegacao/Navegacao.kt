@@ -30,11 +30,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import br.com.zamypedia.ZamypediaApp
+import br.com.zamypedia.dados.Feed
 import br.com.zamypedia.ui.comum.TelaEmBreve
 import br.com.zamypedia.ui.conta.ContaViewModel
 import br.com.zamypedia.ui.conta.TelaCriarConta
 import br.com.zamypedia.ui.conta.TelaEntrar
+import br.com.zamypedia.ui.configuracoes.TelaAvisos
 import br.com.zamypedia.ui.configuracoes.TelaConfiguracoes
+import br.com.zamypedia.ui.configuracoes.TelaLembretes
+import br.com.zamypedia.ui.guia.TelaGuia
 import br.com.zamypedia.ui.jardim.EdicaoPlantaViewModel
 import br.com.zamypedia.ui.jardim.FichaViewModel
 import br.com.zamypedia.ui.jardim.JardimViewModel
@@ -59,6 +63,9 @@ private object Rotas {
     const val PLANTA = "planta/{id}"
     const val CONFIGURACOES = "configuracoes"
     const val ALTERAR_PERFIL = "alterar_perfil"
+    const val LEMBRETES = "lembretes"
+    const val AVISOS = "avisos"
+    const val GUIA = "guia"
 }
 
 /** As quatro abas da barra inferior, com os emojis pedidos no documento de requisitos. */
@@ -140,6 +147,7 @@ fun Navegacao(app: ZamypediaApp) {
                     vm,
                     aoVoltar = { nav.popBackStack() },
                     aoEditar = { nav.navigate("editar/$it") },
+                    aoAbrirGuia = { nav.navigate(Rotas.GUIA) },
                 )
             }
 
@@ -147,13 +155,17 @@ fun Navegacao(app: ZamypediaApp) {
                 val donoId = app.sessao.usuarioId ?: return@composable
                 // O plantômetro conta as plantas do Meu Jardim e se atualiza sozinho
                 val plantas by remember(donoId) { app.jardim.plantasDoDono(donoId) }.collectAsState(initial = emptyList())
+                val registros by remember(donoId) { app.registros.observarDoDono(donoId) }.collectAsState(initial = emptyList())
+                val feed = remember(plantas, registros) { Feed.montar(plantas, registros) }
                 // Lido de novo cada vez que a aba aparece, por exemplo ao voltar de Alterar perfil
                 val dados = remember(donoId) { app.perfil.ler(donoId) }
                 TelaPerfil(
                     dados,
                     app.sessao.arroba.orEmpty(),
                     plantas,
+                    feed,
                     aoAbrirConfiguracoes = { nav.navigate(Rotas.CONFIGURACOES) },
+                    aoAbrirPlanta = { id -> nav.navigate("planta/$id") },
                 )
             }
 
@@ -168,9 +180,10 @@ fun Navegacao(app: ZamypediaApp) {
             composable(Rotas.CONFIGURACOES) {
                 val escopo = rememberCoroutineScope()
                 TelaConfiguracoes(
-                    app.preferenciasLembretes,
                     aoVoltar = { nav.popBackStack() },
                     aoAlterarPerfil = { nav.navigate(Rotas.ALTERAR_PERFIL) },
+                    aoAbrirLembretes = { nav.navigate(Rotas.LEMBRETES) },
+                    aoAbrirAvisos = { nav.navigate(Rotas.AVISOS) },
                     aoSair = {
                         escopo.launch {
                             app.conta.sair()
@@ -180,8 +193,16 @@ fun Navegacao(app: ZamypediaApp) {
                 )
             }
 
+            composable(Rotas.LEMBRETES) {
+                TelaLembretes(app.preferenciasLembretes, aoVoltar = { nav.popBackStack() })
+            }
+
+            composable(Rotas.AVISOS) { TelaAvisos(aoVoltar = { nav.popBackStack() }) }
+
+            composable(Rotas.GUIA) { TelaGuia(aoVoltar = { nav.popBackStack() }) }
+
             composable(Rotas.LINHA_DO_TEMPO) {
-                TelaEmBreve("📋", "Linha do tempo", "Aqui vão aparecer suas plantas adicionadas e edições do jardim.")
+                TelaEmBreve("📋", "Linha do tempo", "Aqui vão aparecer as atualizações dos seus zamigos. As suas já estão no Perfil.")
             }
 
             composable(Rotas.OS_JARDINS) {

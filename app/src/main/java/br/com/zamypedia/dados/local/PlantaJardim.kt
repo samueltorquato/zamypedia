@@ -59,16 +59,20 @@ data class PlantaJardim(
     @ColumnInfo(name = "morte_dia") val morteDia: Int? = null,
     @ColumnInfo(name = "motivo_morte") val motivoMorte: String? = null,
 
-    // ----- Aba Cuidados: situação de floração. ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
+    // ----- Aba Cuidados: situação de floração. ESTA_FLORINDO, ESTA_FLORIDA, JA_FLORESCEU ou NUNCA (ver enum Floracao) -----
     @ColumnInfo(name = "floracao") val floracao: String? = null,
 ) {
     val vinculoEnum: Vinculo get() = Vinculo.deTexto(vinculo)
     val floracaoEnum: Floracao? get() = Floracao.entries.firstOrNull { it.name == floracao }
+
+    /** Planta que morreu, ou que a pessoa não tem mais, não gera lembrete de cuidado. */
+    val recebeLembrete: Boolean get() = morteAno == null && vinculoEnum != Vinculo.JA_TIVE
 }
 
 /** Situação de floração, mostrada na aba Cuidados. */
 enum class Floracao(val rotulo: String) {
-    ESTA_FLORIDA("Está florida"),
+    ESTA_FLORINDO("Está florindo"), // botões começando a abrir
+    ESTA_FLORIDA("Está florida"),   // flores abertas
     JA_FLORESCEU("Já floresceu"),
     NUNCA("Nunca floresceu"),
 }

@@ -24,6 +24,16 @@ interface RegistroDao {
     )
     suspend fun listarDoDono(donoId: String): List<Registro>
 
+    /** O mesmo que [listarDoDono], mas avisando a tela quando algo muda. Usado pelo feed do perfil. */
+    @Query(
+        """
+        SELECT r.* FROM registro r
+        INNER JOIN planta_jardim p ON p.id = r.planta_id
+        WHERE p.dono_id = :donoId AND p.apagado = 0 AND r.apagado = 0
+        """
+    )
+    fun observarDoDono(donoId: String): Flow<List<Registro>>
+
     /** Todos os registros de uma planta, inclusive os apagados. Usado para apagar as fotos ao excluir a planta. */
     @Query("SELECT * FROM registro WHERE planta_id = :plantaId")
     suspend fun listarDaPlanta(plantaId: String): List<Registro>

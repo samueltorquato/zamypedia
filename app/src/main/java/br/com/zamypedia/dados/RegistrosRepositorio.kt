@@ -14,6 +14,9 @@ class RegistrosRepositorio(private val dao: RegistroDao) {
 
     fun daPlanta(plantaId: String): Flow<List<Registro>> = dao.observarDaPlanta(plantaId)
 
+    /** Registros de todas as plantas da pessoa, para o feed do perfil. */
+    fun observarDoDono(donoId: String): Flow<List<Registro>> = dao.observarDoDono(donoId)
+
     suspend fun todosDoDono(donoId: String): List<Registro> = dao.listarDoDono(donoId)
 
     /**

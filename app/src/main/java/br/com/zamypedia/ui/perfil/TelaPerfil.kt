@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,9 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.com.zamypedia.dados.Atualizacao
 import br.com.zamypedia.dados.local.DadosPerfil
 import br.com.zamypedia.dados.local.PlantaJardim
 import br.com.zamypedia.dados.local.Vinculo
@@ -38,43 +40,54 @@ import java.io.File
 /**
  * Aba Perfil: foto no meio, nome e @, minibio e o plantômetro
  * (quantas plantas a pessoa tem, já teve e quer ter, contadas no Meu Jardim).
- * Seguidores, seguindo e o feed chegam na Fase 2.
+ * Embaixo, o feed com as atualizações da própria pessoa (ver FeedPerfil.kt).
  */
 @Composable
 fun TelaPerfil(
     dados: DadosPerfil,
     arroba: String,
     plantas: List<PlantaJardim>,
+    feed: List<Atualizacao>,
     aoAbrirConfiguracoes: () -> Unit,
+    aoAbrirPlanta: (String) -> Unit,
 ) {
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(24.dp))
-            FotoPerfil(dados.fotoCaminho, Modifier.size(120.dp))
-            Spacer(Modifier.height(12.dp))
-            if (dados.nome.isNotBlank()) Text(dados.nome, style = MaterialTheme.typography.titleLarge)
-            Text("@$arroba", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (dados.minibio.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(dados.minibio, textAlign = TextAlign.Center)
+        // LazyColumn desenha só o que está na tela, então o feed pode crescer sem deixar o app lento
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp)) {
+            item {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(24.dp))
+                    FotoPerfil(dados.fotoCaminho, Modifier.size(120.dp))
+                    Spacer(Modifier.height(12.dp))
+                    if (dados.nome.isNotBlank()) Text(dados.nome, style = MaterialTheme.typography.titleLarge)
+                    Text("@$arroba", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (dados.minibio.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(dados.minibio, textAlign = TextAlign.Center)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Plantometro(plantas)
+                    Spacer(Modifier.height(20.dp))
+                }
             }
-
-            Spacer(Modifier.height(20.dp))
-            Plantometro(plantas)
-
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Para mudar foto, nome ou minibio: ⚙️ Configurações > Alterar perfil.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            item { Text("Minhas atualizações", style = MaterialTheme.typography.titleMedium) }
+            if (feed.isEmpty()) {
+                item {
+                    Text(
+                        "Quando você adicionar uma planta ou registrar um cuidado, aparece aqui.",
+                        Modifier.padding(top = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(feed, key = { it.id }) { atualizacao ->
+                ItemDoFeed(
+                    atualizacao,
+                    nome = dados.nome.ifBlank { "@$arroba" },
+                    fotoPerfil = dados.fotoCaminho,
+                    aoTocar = { aoAbrirPlanta(atualizacao.plantaId) },
+                )
+            }
         }
         // Engrenagem no canto superior direito, como no documento de requisitos
         TextButton(onClick = aoAbrirConfiguracoes, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -108,7 +121,7 @@ private fun Plantometro(plantas: List<PlantaJardim>) {
 
 /** Foto redonda do perfil, ou uma zamioculca quando não há foto. */
 @Composable
-fun FotoPerfil(caminho: String?, modifier: Modifier = Modifier) {
+fun FotoPerfil(caminho: String?, modifier: Modifier = Modifier, tamanhoEmoji: Int = 48) {
     if (caminho != null) {
         AsyncImage(
             model = File(caminho),
@@ -120,6 +133,6 @@ fun FotoPerfil(caminho: String?, modifier: Modifier = Modifier) {
         Box(
             modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
-        ) { Text("🪴", fontSize = 48.sp) }
+        ) { Text("🪴", fontSize = tamanhoEmoji.sp) }
     }
 }

@@ -1,0 +1,41 @@
+// Arquivo: app/src/main/java/br/com/zamypedia/dados/Novidades.kt
+package br.com.zamypedia.dados
+
+/** As novidades de uma versão, mostradas em Configurações > Avisos. */
+data class Novidade(val versao: String, val itens: List<String>)
+
+/**
+ * Textos da tela de Avisos. Ficam dentro do app: não há aviso no celular nem serviço extra.
+ * A cada entrega, acrescente a versão nova no começo da lista.
+ */
+object Novidades {
+    val LISTA = listOf(
+        Novidade(
+            "0.4.0",
+            listOf(
+                "Perfil: suas atualizações aparecem embaixo do plantômetro.",
+                "Guia de problemas: causas prováveis e o que fazer para cada sintoma.",
+                "Como tratei: escolha o título na lista de doenças e pragas.",
+                "Floração: nova opção \"Está florindo\".",
+                "Plantas que morreram não geram mais lembretes.",
+                "Configurações organizadas em seções, com esta tela de avisos.",
+            ),
+        ),
+        Novidade(
+            "0.3.0",
+            listOf(
+                "O app passou a se chamar Zamiopédia e ganhou um ícone novo.",
+                "Ficha da planta com listas de opções para luz, vaso, solo e outros campos.",
+                "Registros com foto, e novos registros de doença, praga e tratamento.",
+                "Perfil com foto, minibio e plantômetro.",
+            ),
+        ),
+        Novidade(
+            "0.2.0",
+            listOf(
+                "Ficha da planta com Informações, História e Cuidados.",
+                "Lembretes que aprendem o ritmo de cada planta.",
+            ),
+        ),
+    )
+}
