@@ -4,16 +4,20 @@ package br.com.zamypedia.dados.local
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * Uma planta do Meu Jardim, como fica guardada no banco do aparelho.
  *
- * As colunas alterado_em, apagado e pendente_envio ainda não são usadas pela nuvem,
- * mas já existem para que a sincronização futura não exija mudar o banco.
+ * As colunas alterado_em, apagado e pendente_envio servem para a cópia de segurança (ver CopiaRepositorio).
+ *
+ * @Serializable: a planta vai para a cópia em JSON, com os nomes destes campos em Kotlin. NÃO os renomeie,
+ * e dê um valor padrão a todo campo novo, senão as cópias antigas deixam de ser lidas.
  *
  * Campos de várias escolhas (solo, cobertura) guardam as opções juntas num texto,
  * no formato de Opcoes.juntar, por exemplo "Areia | Perlita".
  */
+@Serializable
 @Entity(tableName = "planta_jardim")
 data class PlantaJardim(
     // Identificador criado no próprio aparelho (UUID), assim dois celulares nunca geram o mesmo id

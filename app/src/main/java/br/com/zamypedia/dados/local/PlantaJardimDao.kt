@@ -27,8 +27,27 @@ interface PlantaJardimDao {
     suspend fun salvar(planta: PlantaJardim)
 
     /** Usado ao sair dos Zamigos: nada mais fica marcado como compartilhado. */
-    @Query("UPDATE planta_jardim SET compartilhado = 0 WHERE dono_id = :donoId")
-    suspend fun descompartilharTudo(donoId: String)
+    @Query("UPDATE planta_jardim SET compartilhado = 0, alterado_em = :agora, pendente_envio = 1 WHERE dono_id = :donoId AND compartilhado = 1")
+    suspend fun descompartilharTudo(donoId: String, agora: Long)
+
+    // ----- Cópia de segurança -----
+
+    /** Plantas que mudaram desde a última cópia, inclusive as excluídas. */
+    @Query("SELECT * FROM planta_jardim WHERE dono_id = :donoId AND pendente_envio = 1 ORDER BY alterado_em LIMIT :limite")
+    suspend fun listarPendentes(donoId: String, limite: Int): List<PlantaJardim>
+
+    @Query("SELECT COUNT(*) FROM planta_jardim WHERE dono_id = :donoId AND pendente_envio = 1")
+    fun contarPendentes(donoId: String): Flow<Int>
+
+    @Query("SELECT MIN(alterado_em) FROM planta_jardim WHERE dono_id = :donoId AND pendente_envio = 1")
+    fun pendenteMaisAntiga(donoId: String): Flow<Long?>
+
+    /** Só marca se a planta não mudou de novo enquanto era enviada. */
+    @Query("UPDATE planta_jardim SET pendente_envio = 0 WHERE id = :id AND alterado_em = :alteradoEm")
+    suspend fun marcarEnviada(id: String, alteradoEm: Long)
+
+    @Query("UPDATE planta_jardim SET pendente_envio = 1 WHERE dono_id = :donoId")
+    suspend fun marcarTudoPendente(donoId: String)
 
     /** Todas as plantas da pessoa, inclusive as excluídas. Usado ao apagar a conta. */
     @Query("SELECT * FROM planta_jardim WHERE dono_id = :donoId")

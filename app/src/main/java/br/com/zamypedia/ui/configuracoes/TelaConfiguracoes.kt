@@ -33,6 +33,7 @@ fun TelaConfiguracoes(
     aoAlterarPerfil: () -> Unit,
     aoAbrirLembretes: () -> Unit,
     aoAbrirAvisos: () -> Unit,
+    aoAbrirCopia: () -> Unit,
     aoAbrirPrivacidade: () -> Unit,
     aoSair: () -> Unit,
 ) {
@@ -53,6 +54,8 @@ fun TelaConfiguracoes(
                 Secao("Alterar perfil", "Foto, nome e minibio.", aoAlterarPerfil)
                 HorizontalDivider()
                 Secao("Lembretes", "Quais cuidados avisar e o horário do aviso diário.", aoAbrirLembretes)
+                HorizontalDivider()
+                Secao("Cópia de segurança", "Situação da cópia na nuvem e restauração.", aoAbrirCopia)
                 HorizontalDivider()
                 Secao("Avisos", "Atualizações sobre novos recursos.", aoAbrirAvisos)
                 HorizontalDivider()

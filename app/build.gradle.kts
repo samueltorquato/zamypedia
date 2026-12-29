@@ -25,8 +25,8 @@ android {
         applicationId = "br.com.zamypedia"
         minSdk = 26 // Android 8, decidido em 23/11/2026
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"${propriedadesLocais.getProperty("supabase.url", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${propriedadesLocais.getProperty("supabase.chave_publica", "")}\"")
@@ -78,14 +78,14 @@ dependencies {
     implementation(platform("io.github.jan-tennert.supabase:bom:3.0.3"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
-    implementation("io.github.jan-tennert.supabase:storage-kt") // fotos compartilhadas com os zamigos
+    implementation("io.github.jan-tennert.supabase:storage-kt") // fotos dos zamigos e da cópia de segurança
     implementation("io.ktor:ktor-client-android:3.0.3")
 
     // Fotos: leitura da orientação da câmera e exibição de imagens
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
 
-    // Tarefas em segundo plano: o aviso diário dos lembretes
+    // Tarefas em segundo plano: o aviso diário, os Zamigos e a cópia de segurança
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     // Testes automáticos do cálculo dos lembretes (rodam no computador, sem celular)

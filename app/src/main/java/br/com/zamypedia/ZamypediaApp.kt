@@ -7,9 +7,11 @@ import br.com.zamypedia.dados.JardimRepositorio
 import br.com.zamypedia.dados.RegistrosRepositorio
 import br.com.zamypedia.dados.local.BancoLocal
 import br.com.zamypedia.dados.local.PerfilLocal
+import br.com.zamypedia.dados.local.PreferenciasCopia
 import br.com.zamypedia.dados.local.PreferenciasJardim
 import br.com.zamypedia.dados.local.SessaoLocal
 import br.com.zamypedia.dados.nuvem.ContaRepositorio
+import br.com.zamypedia.dados.nuvem.CopiaRepositorio
 import br.com.zamypedia.dados.nuvem.EnvioWorker
 import br.com.zamypedia.dados.nuvem.Supabase
 import br.com.zamypedia.dados.nuvem.ZamigosRepositorio
@@ -28,6 +30,9 @@ class ZamypediaApp : Application() {
     private val supabase by lazy { Supabase.criarCliente() }
     val conta: ContaRepositorio by lazy { ContaRepositorio(supabase, sessao) }
     val zamigos: ZamigosRepositorio by lazy { ZamigosRepositorio(this, supabase, sessao, perfil, banco) }
+    val copia: CopiaRepositorio by lazy {
+        CopiaRepositorio(this, { supabase }, sessao, preferenciasCopia, perfil, preferenciasLembretes, banco)
+    }
     private lateinit var banco: BancoLocal
     lateinit var fila: FilaDeEnvio
         private set
@@ -36,6 +41,8 @@ class ZamypediaApp : Application() {
     lateinit var registros: RegistrosRepositorio
         private set
     lateinit var preferenciasLembretes: PreferenciasLembretes
+        private set
+    lateinit var preferenciasCopia: PreferenciasCopia
         private set
     lateinit var preferenciasJardim: PreferenciasJardim
         private set
@@ -50,7 +57,8 @@ class ZamypediaApp : Application() {
         sessao = SessaoLocal(this)
         // Um único banco para o app inteiro
         banco = BancoLocal.criar(this)
-        fila = FilaDeEnvio(this, banco.zamigosDao(), sessao)
+        preferenciasCopia = PreferenciasCopia(this)
+        fila = FilaDeEnvio(this, banco.zamigosDao(), sessao, preferenciasCopia)
         jardim = JardimRepositorio(banco.plantaJardimDao(), fila)
         registros = RegistrosRepositorio(banco.registroDao(), fila)
         preferenciasLembretes = PreferenciasLembretes(this)
@@ -63,5 +71,7 @@ class ZamypediaApp : Application() {
 
         // Se ficou algo na fila dos Zamigos, tenta enviar de novo
         if (sessao.usuarioId?.let(perfil::participa) == true) EnvioWorker.agendar(this)
+        // O mesmo para a cópia de segurança
+        fila.copiarJardim()
     }
 }

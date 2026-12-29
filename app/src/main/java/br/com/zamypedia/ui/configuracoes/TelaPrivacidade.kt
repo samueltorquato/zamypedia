@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import br.com.zamypedia.ZamypediaApp
 import br.com.zamypedia.ui.zamigos.TelaNuvemViewModel
 
-class PrivacidadeViewModel(private val app: ZamypediaApp, usuarioId: String) : TelaNuvemViewModel() {
+class PrivacidadeViewModel(private val app: ZamypediaApp, private val usuarioId: String) : TelaNuvemViewModel() {
     var participa by mutableStateOf(app.perfil.participa(usuarioId))
         private set
 
@@ -40,7 +40,17 @@ class PrivacidadeViewModel(private val app: ZamypediaApp, usuarioId: String) : T
     }
 
     fun apagarConta(aoTerminar: () -> Unit) = executar {
-        app.zamigos.apagarConta()
+        // Primeiro a cópia, para as fotos dela não sobrarem na nuvem sem dono
+        val tinhaCopia = app.preferenciasCopia.ligada(usuarioId)
+        if (tinhaCopia) app.copia.desligar()
+        try {
+            app.zamigos.apagarConta()
+        } catch (e: Exception) {
+            // A conta continua, então a cópia volta a funcionar
+            if (tinhaCopia) app.copia.ligar()
+            throw e
+        }
+        app.preferenciasCopia.apagar(usuarioId)
         app.conta.sair()
         aoTerminar()
     }
@@ -82,7 +92,7 @@ fun TelaPrivacidade(vm: PrivacidadeViewModel, aoVoltar: () -> Unit, aoApagarCont
 
             Text("Conta", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Apaga sua conta, tudo o que você compartilhou e também o seu jardim neste celular. Não tem volta.",
+                "Apaga sua conta, tudo o que você compartilhou, a cópia de segurança e também o seu jardim neste celular. Não tem volta.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedButton(onClick = { confirmarConta = true }, enabled = !vm.carregando) {
@@ -114,7 +124,7 @@ fun TelaPrivacidade(vm: PrivacidadeViewModel, aoVoltar: () -> Unit, aoApagarCont
             title = { Text("Apagar a conta e o jardim?") },
             text = {
                 Column {
-                    Text("Todas as suas plantas, registros e fotos deste celular serão apagados. Para confirmar, digite APAGAR.")
+                    Text("Todas as suas plantas, registros e fotos serão apagados deste celular e da cópia de segurança. Para confirmar, digite APAGAR.")
                     OutlinedTextField(value = palavra, onValueChange = { palavra = it }, singleLine = true)
                 }
             },

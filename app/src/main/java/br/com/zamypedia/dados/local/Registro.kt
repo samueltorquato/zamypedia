@@ -5,12 +5,16 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
 /**
  * Um registro da aba Cuidados: um cuidado, uma floração, uma doença, uma praga ou um tratamento.
  * Exemplo: "Reguei a Jiboia em 21/11/2026, rega por imersão, com foto".
+ *
+ * @Serializable: vai para a cópia de segurança em JSON. NÃO renomeie os campos (ver PlantaJardim).
  */
+@Serializable
 @Entity(tableName = "registro", indices = [Index("planta_id")])
 data class Registro(
     @PrimaryKey val id: String,

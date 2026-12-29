@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.util.UUID
 
-/** Gravar, apagar e listar os registros da aba Cuidados. Tudo fica no celular. */
+/** Gravar, apagar e listar os registros da aba Cuidados. Cada mudança avisa a cópia de segurança. */
 class RegistrosRepositorio(private val dao: RegistroDao, private val fila: FilaDeEnvio) {
 
     fun daPlanta(plantaId: String): Flow<List<Registro>> = dao.observarDaPlanta(plantaId)
@@ -50,18 +50,20 @@ class RegistrosRepositorio(private val dao: RegistroDao, private val fila: FilaD
                 compartilhado = compartilhado,
             )
         )
+        fila.copiarJardim()
         if (compartilhado) fila.pedirEnvio(id)
     }
 
     /** Passa a compartilhar um registro com os zamigos, ou tira a cópia dele da nuvem. */
     suspend fun compartilhar(id: String, valor: Boolean) {
         val registro = dao.buscarPorId(id) ?: return
-        dao.salvar(registro.copy(compartilhado = valor, alteradoEm = System.currentTimeMillis()))
+        dao.salvar(registro.copy(compartilhado = valor, alteradoEm = System.currentTimeMillis(), pendenteEnvio = true))
+        fila.copiarJardim()
         fila.pedirEnvio(id)
     }
 
     /**
-     * Apaga um registro feito por engano. O registro só é marcado como apagado (para a sincronização futura),
+     * Apaga um registro feito por engano. O registro só é marcado como apagado (para a cópia de segurança),
      * mas a foto dele sai do celular na hora, para não ocupar espaço.
      */
     suspend fun apagar(id: String) {
@@ -70,6 +72,7 @@ class RegistrosRepositorio(private val dao: RegistroDao, private val fila: FilaD
         dao.salvar(
             registro.copy(apagado = true, fotoCaminho = null, alteradoEm = System.currentTimeMillis(), pendenteEnvio = true)
         )
+        fila.copiarJardim()
         if (registro.compartilhado) fila.pedirEnvio(id)
     }
 

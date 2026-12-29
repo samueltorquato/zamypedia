@@ -11,6 +11,14 @@ data class Novidade(val versao: String, val itens: List<String>)
 object Novidades {
     val LISTA = listOf(
         Novidade(
+            "0.5.0",
+            listOf(
+                "Cópia de segurança: seu jardim inteiro, com as fotos, é guardado na nuvem automaticamente.",
+                "Celular novo: entre na sua conta e restaure tudo.",
+                "Em Configurações > Cópia de segurança você vê a última cópia, escolhe usar só o Wi-Fi ou desliga.",
+            ),
+        ),
+        Novidade(
             "0.4.0",
             listOf(
                 "Zamigos: siga outras pessoas, veja as atualizações delas na Linha do tempo, curta e comente.",

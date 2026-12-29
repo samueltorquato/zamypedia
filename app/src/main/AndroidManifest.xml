@@ -2,7 +2,7 @@
 <!-- Arquivo: app/src/main/AndroidManifest.xml -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Internet: para criar conta, entrar e usar os Zamigos. O jardim funciona sem ela. -->
+    <!-- Internet: para criar conta, entrar, usar os Zamigos e fazer a cópia de segurança. O jardim funciona sem ela. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Aviso diário dos lembretes. No Android 13 ou mais novo o app pede autorização à pessoa. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

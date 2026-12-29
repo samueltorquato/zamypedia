@@ -48,6 +48,8 @@ import br.com.zamypedia.lembretes.PreferenciasLembretes
 @Composable
 fun TelaLembretes(
     prefs: PreferenciasLembretes,
+    // Avisa a cópia de segurança que as escolhas mudaram
+    aoMudar: () -> Unit,
     aoVoltar: () -> Unit,
 ) {
     val contexto = LocalContext.current
@@ -97,6 +99,7 @@ fun TelaLembretes(
                     Switch(checked = estado.value, onCheckedChange = {
                         estado.value = it
                         prefs.definirLigado(tipo, it)
+                        aoMudar()
                     })
                 }
             }
@@ -112,6 +115,7 @@ fun TelaLembretes(
                                 menuHora = false
                                 hora = h
                                 prefs.hora = h
+                                aoMudar()
                                 // Reagenda para o novo horário passar a valer
                                 AvisoDiarioWorker.agendar(contexto, h, reagendar = true)
                             })

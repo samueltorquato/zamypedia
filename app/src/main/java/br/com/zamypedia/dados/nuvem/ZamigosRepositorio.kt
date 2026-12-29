@@ -10,7 +10,6 @@ import br.com.zamypedia.dados.local.PublicacaoRecebida
 import br.com.zamypedia.dados.local.SessaoLocal
 import br.com.zamypedia.util.Fotos
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -139,13 +138,7 @@ class ZamigosRepositorio(
     private val _relacoes = MutableStateFlow<List<Relacao>?>(null)
     val relacoes: StateFlow<List<Relacao>?> = _relacoes
 
-    /** Confere se a conta da nuvem está ativa e é a mesma do celular. Devolve o id dela. */
-    private suspend fun conectar(): String {
-        supabase.auth.awaitInitialization()
-        val id = sessao.usuarioId ?: throw IllegalStateException(ENTRAR_DE_NOVO)
-        if (supabase.auth.currentUserOrNull()?.id != id) throw IllegalStateException(ENTRAR_DE_NOVO)
-        return id
-    }
+    private suspend fun conectar(): String = supabase.conectar(sessao)
 
     // ----- Participar -----
 
@@ -181,8 +174,8 @@ class ZamigosRepositorio(
             throw e
         }
         dao.limparFila(eu)
-        banco.plantaJardimDao().descompartilharTudo(eu)
-        banco.registroDao().descompartilharTudo(eu)
+        banco.plantaJardimDao().descompartilharTudo(eu, System.currentTimeMillis())
+        banco.registroDao().descompartilharTudo(eu, System.currentTimeMillis())
         esquecerZamigos(eu)
     }
 
@@ -447,9 +440,5 @@ class ZamigosRepositorio(
     suspend fun notificacoes(): List<Notificacao> {
         conectar()
         return supabase.postgrest.rpc("notificacoes").decodeList()
-    }
-
-    companion object {
-        const val ENTRAR_DE_NOVO = "Para usar os Zamigos, saia da conta em Configurações e entre de novo."
     }
 }

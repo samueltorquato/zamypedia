@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Controla a tela Alterar perfil: nome, minibio e foto. Só vai para a nuvem se a pessoa participa dos Zamigos. */
+/** Controla a tela Alterar perfil: nome, minibio e foto. Vai para a cópia de segurança e, se a pessoa participa, para os Zamigos. */
 class AlterarPerfilViewModel(
     private val perfil: PerfilLocal,
     private val usuarioId: String,
@@ -74,6 +74,7 @@ class AlterarPerfilViewModel(
         if (salvo.fotoCaminho != null && salvo.fotoCaminho != fotoCaminho) Fotos.apagar(salvo.fotoCaminho)
         perfil.salvar(usuarioId, DadosPerfil(nome, minibio, fotoCaminho))
         salvou = true
+        fila.copiarPerfil()
         viewModelScope.launch {
             if (perfil.participa(usuarioId)) fila.pedirEnvio(EnvioPendente.PERFIL)
             aoSalvar()

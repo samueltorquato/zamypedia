@@ -45,8 +45,33 @@ interface RegistroDao {
     suspend fun salvar(registro: Registro)
 
     /** Usado ao sair dos Zamigos: nada mais fica marcado como compartilhado. */
-    @Query("UPDATE registro SET compartilhado = 0 WHERE planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
-    suspend fun descompartilharTudo(donoId: String)
+    @Query(
+        "UPDATE registro SET compartilhado = 0, alterado_em = :agora, pendente_envio = 1 " +
+            "WHERE compartilhado = 1 AND planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)"
+    )
+    suspend fun descompartilharTudo(donoId: String, agora: Long)
+
+    // ----- Cópia de segurança -----
+
+    /** Registros que mudaram desde a última cópia, inclusive os apagados. */
+    @Query(
+        "SELECT * FROM registro WHERE pendente_envio = 1 AND planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId) " +
+            "ORDER BY alterado_em LIMIT :limite"
+    )
+    suspend fun listarPendentes(donoId: String, limite: Int): List<Registro>
+
+    @Query("SELECT COUNT(*) FROM registro WHERE pendente_envio = 1 AND planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
+    fun contarPendentes(donoId: String): Flow<Int>
+
+    @Query("SELECT MIN(alterado_em) FROM registro WHERE pendente_envio = 1 AND planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
+    fun pendenteMaisAntigo(donoId: String): Flow<Long?>
+
+    /** Só marca se o registro não mudou de novo enquanto era enviado. */
+    @Query("UPDATE registro SET pendente_envio = 0 WHERE id = :id AND alterado_em = :alteradoEm")
+    suspend fun marcarEnviado(id: String, alteradoEm: Long)
+
+    @Query("UPDATE registro SET pendente_envio = 1 WHERE planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")
+    suspend fun marcarTudoPendente(donoId: String)
 
     /** Apaga de verdade os registros da pessoa. Só ao apagar a conta, e antes de apagar as plantas. */
     @Query("DELETE FROM registro WHERE planta_id IN (SELECT id FROM planta_jardim WHERE dono_id = :donoId)")

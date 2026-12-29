@@ -40,6 +40,10 @@ import br.com.zamypedia.ui.configuracoes.TelaConfiguracoes
 import br.com.zamypedia.ui.configuracoes.PrivacidadeViewModel
 import br.com.zamypedia.ui.configuracoes.TelaLembretes
 import br.com.zamypedia.ui.configuracoes.TelaPrivacidade
+import br.com.zamypedia.ui.copia.CopiaViewModel
+import br.com.zamypedia.ui.copia.InicioDaCopia
+import br.com.zamypedia.ui.copia.InicioDaCopiaViewModel
+import br.com.zamypedia.ui.copia.TelaCopia
 import br.com.zamypedia.ui.guia.TelaGuia
 import br.com.zamypedia.ui.jardim.EdicaoPlantaViewModel
 import br.com.zamypedia.ui.jardim.FichaViewModel
@@ -78,6 +82,7 @@ private object Rotas {
     const val AVISOS = "avisos"
     const val GUIA = "guia"
     const val PRIVACIDADE = "privacidade"
+    const val COPIA = "copia"
     const val NOTIFICACOES = "notificacoes"
     const val ZAMIGOS = "zamigos"
     const val COMENTARIOS = "comentarios/{id}"
@@ -129,10 +134,18 @@ fun Navegacao(app: ZamypediaApp) {
                 val donoId = app.sessao.usuarioId ?: return@composable
                 val vm: JardimViewModel = viewModel(factory = viewModelFactory { initializer { JardimViewModel(app.jardim, donoId, app.preferenciasJardim) } })
                 PedirPermissaoDeAvisoUmaVez(app)
+                val inicioCopia: InicioDaCopiaViewModel = viewModel(
+                    key = "copia-$donoId",
+                    factory = viewModelFactory { initializer { InicioDaCopiaViewModel(app, donoId) } },
+                )
+                InicioDaCopia(inicioCopia, aoAbrirCopia = { nav.navigate(Rotas.COPIA) })
+                val espera by remember(donoId) { app.copia.observarEspera(donoId) }.collectAsState(initial = null)
                 TelaMeuJardim(
                     vm,
                     aoAdicionar = { nav.navigate(Rotas.ADICIONAR) },
                     aoAbrirPlanta = { id -> nav.navigate("planta/$id") },
+                    alertaDaCopia = app.copia.alerta(donoId, espera),
+                    aoAbrirCopia = { nav.navigate(Rotas.COPIA) },
                 )
             }
 
@@ -213,6 +226,7 @@ fun Navegacao(app: ZamypediaApp) {
                     aoAlterarPerfil = { nav.navigate(Rotas.ALTERAR_PERFIL) },
                     aoAbrirLembretes = { nav.navigate(Rotas.LEMBRETES) },
                     aoAbrirAvisos = { nav.navigate(Rotas.AVISOS) },
+                    aoAbrirCopia = { nav.navigate(Rotas.COPIA) },
                     aoAbrirPrivacidade = { nav.navigate(Rotas.PRIVACIDADE) },
                     aoSair = {
                         escopo.launch {
@@ -226,7 +240,13 @@ fun Navegacao(app: ZamypediaApp) {
             }
 
             composable(Rotas.LEMBRETES) {
-                TelaLembretes(app.preferenciasLembretes, aoVoltar = { nav.popBackStack() })
+                TelaLembretes(app.preferenciasLembretes, aoMudar = app.fila::copiarPerfil, aoVoltar = { nav.popBackStack() })
+            }
+
+            composable(Rotas.COPIA) {
+                val donoId = app.sessao.usuarioId ?: return@composable
+                val vm: CopiaViewModel = viewModel(factory = viewModelFactory { initializer { CopiaViewModel(app, donoId) } })
+                TelaCopia(vm, aoVoltar = { nav.popBackStack() })
             }
 
             composable(Rotas.AVISOS) { TelaAvisos(aoVoltar = { nav.popBackStack() }) }
